@@ -5,12 +5,12 @@ import { requireUser } from '@/lib/auth'
 import { isUuid, parseDeviceInput } from '@/lib/validation'
 import { logActivity } from '@/lib/activity'
 
-// Menghapus alat ikut menghapus semua lognya (cascade), bisa ratusan ribu baris
+// Memberi waktu hingga 60 detik karena menghapus alat ikut menghapus semua datanya.
 export const maxDuration = 60
 
-/** Ubah alat: nama, lokasi, MAC (mis. memperbaiki salah ketik), jarak inlet, atau aktif/nonaktif. */
+// Mengubah data alat seperti nama, lokasi, alamat MAC, jarak inlet, atau status aktifnya.
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const user = await requireUser(req, ['pengelola'])
+  const user = await requireUser(req)
   if (user instanceof NextResponse) return user
 
   const { id } = await params
@@ -42,7 +42,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
     const [device] = await prisma.$transaction([
       prisma.devices.update({ where: { id }, data: input }),
-      // MAC yang kini terdaftar tidak perlu muncul lagi di "alat baru terdeteksi"
       ...(input.mac_address ? [prisma.unregistered_macs.deleteMany({ where: { mac_address: input.mac_address } })] : []),
     ])
 
@@ -60,12 +59,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 }
 
-/**
- * Hapus alat permanen beserta semua log & ringkasan per jamnya (onDelete: Cascade).
- * Hanya untuk alat yang sudah nonaktif, dan body wajib { confirm_name } = nama alat persis.
- */
+// Menghapus permanen alat yang sudah nonaktif beserta seluruh datanya setelah pengelola mengetik nama alat dengan benar.
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const user = await requireUser(req, ['pengelola'])
+  const user = await requireUser(req)
   if (user instanceof NextResponse) return user
 
   const { id } = await params
@@ -101,7 +97,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       prisma.sensor_logs.count({ where: { device_id: id } }),
       prisma.sensor_hourly.count({ where: { device_id: id } }),
     ])
-    // Syarat nonaktif dicek lagi di WHERE, kalau-kalau alat baru saja diaktifkan pengelola lain
     const { count } = await prisma.devices.deleteMany({ where: { id, is_active: false } })
     if (count === 0) {
       return NextResponse.json({ error: 'Alat baru saja diaktifkan atau dihapus pengelola lain. Muat ulang halaman.' }, { status: 409 })

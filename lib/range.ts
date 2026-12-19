@@ -1,9 +1,6 @@
 import type { Prisma } from '@prisma/client'
 
-/**
- * Rentang waktu dari query `from`/`to` (ISO 8601, inklusif, boleh salah satu atau keduanya kosong).
- * Dipakai halaman log (pagination), ekspor Excel, dan hapus data, supaya ketiganya membaca rentang yang sama.
- */
+// Membaca rentang tanggal dari dan sampai dari permintaan lalu memeriksa kebenarannya.
 export function parseRange(fromParam: string | null, toParam: string | null):
   | { ok: true; from: Date | null; to: Date | null; filter: Prisma.DateTimeFilter | undefined }
   | { ok: false; error: string } {

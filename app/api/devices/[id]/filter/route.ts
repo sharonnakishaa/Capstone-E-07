@@ -5,16 +5,12 @@ import { filterRuntimeHours } from '@/lib/devices'
 import { isUuid } from '@/lib/validation'
 import { logActivity } from '@/lib/activity'
 
-// Toleransi selisih jam antara browser dan server
+// Batas toleransi perbedaan jam antara browser dan server.
 const FUTURE_TOLERANCE_MS = 60_000
 
-/**
- * Catat penggantian filter: set devices.filter_installed_at.
- * Body opsional: { "installed_at": "<ISO 8601>" } untuk mencatat mundur. Default: waktu sekarang.
- * Wajib login sebagai pengelola; user yang mencatat disimpan di filter_installed_by.
- */
+// Mencatat waktu penggantian filter sebuah alat oleh pengelola yang sedang login.
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const user = await requireUser(req, ['pengelola'])
+  const user = await requireUser(req)
   if (user instanceof NextResponse) return user
 
   const { id } = await params

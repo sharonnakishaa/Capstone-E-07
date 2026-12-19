@@ -6,17 +6,12 @@ import { parseRange } from '@/lib/range'
 import { isUuid } from '@/lib/validation'
 import { logActivity } from '@/lib/activity'
 
-// Menghapus ratusan ribu baris bisa butuh beberapa detik
+// Memberi waktu hingga 60 detik karena menghapus banyak data bisa lama.
 export const maxDuration = 60
 
-/**
- * Filter log mentah + ringkasan per jam untuk satu alat dan rentang from/to (inklusif).
- * Ringkasan per jam ikut supaya grafik tren dan jam operasi filter tidak memakai data yang sudah dibuang.
- * Ringkasan dipilih berdasarkan awal jamnya (hour_start); rentang dari halaman log selalu sehari penuh WIB,
- * yang jatuh tepat di batas jam.
- */
+// Memeriksa login, alat, dan rentang tanggal lalu menyiapkan filter data log yang akan dihapus.
 async function resolve(req: NextRequest, params: Promise<{ id: string }>) {
-  const user = await requireUser(req, ['pengelola'])
+  const user = await requireUser(req)
   if (user instanceof NextResponse) return user
 
   const { id } = await params
@@ -34,7 +29,7 @@ async function resolve(req: NextRequest, params: Promise<{ id: string }>) {
   return { user, device, range, logsWhere, hourlyWhere }
 }
 
-/** Pratinjau: berapa baris yang akan terhapus. */
+// Menghitung berapa baris log yang akan terhapus sebelum pengelola benar-benar menghapusnya.
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const ctx = await resolve(req, params)
@@ -58,10 +53,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 }
 
-/**
- * Hapus permanen. Body wajib { confirm_name } yang sama persis dengan nama alat,
- * supaya request yang salah alamat (alat lain, tab lama) tidak bisa menghapus data.
- */
+// Menghapus permanen log satu alat pada rentang tanggal tertentu setelah pengelola mengetik nama alat dengan benar.
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   let body: unknown
   try {

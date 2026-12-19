@@ -3,14 +3,10 @@ import { runRetention } from '@/lib/retention'
 import { purgeOldLoginFailures } from '@/lib/rate-limit'
 import { safeEqual } from '@/lib/secure-compare'
 
-// Ringkas + hapus data sehari biasanya hanya beberapa detik; batas ini untuk jaga-jaga
+// Memberi waktu hingga 60 detik untuk meringkas dan menghapus data lama.
 export const maxDuration = 60
 
-/**
- * Retensi data harian, dipanggil Vercel Cron (lihat vercel.json).
- * Vercel mengirim header `Authorization: Bearer <CRON_SECRET>` kalau env CRON_SECRET diset.
- * `?dry_run=1` hanya menghitung tanpa mengubah database (untuk cek manual).
- */
+// Dijalankan otomatis setiap hari untuk meringkas data lama per jam, menghapus data mentahnya, dan membersihkan catatan login gagal.
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET
   if (!secret) {
@@ -25,7 +21,6 @@ export async function GET(req: NextRequest) {
 
   try {
     const result = await runRetention({ dryRun })
-    // Sekalian bersihkan catatan login gagal yang sudah lewat (rate limit login)
     const login_failures_purged = dryRun ? 0 : await purgeOldLoginFailures()
     console.info(
       `[cron/retention] ${dryRun ? 'dry run: ' : ''}${result.row_count} log < ${result.cutoff.toISOString()} → ` +

@@ -7,9 +7,9 @@ import { parseUserInput } from '@/lib/validation'
 import { USER_SELECT } from '@/lib/users'
 import { logActivity } from '@/lib/activity'
 
-/** Semua akun (aktif & nonaktif), tanpa hash password. Khusus pengelola. */
+// Mengambil daftar semua akun pengelola tanpa password-nya.
 export async function GET(req: NextRequest) {
-  const user = await requireUser(req, ['pengelola'])
+  const user = await requireUser(req)
   if (user instanceof NextResponse) return user
 
   try {
@@ -24,12 +24,9 @@ export async function GET(req: NextRequest) {
   }
 }
 
-/**
- * Buat akun pengelola baru. Password dibuat acak oleh server dan hanya dikembalikan
- * di respons ini, supaya tidak ada password yang dipilih/diketik oleh pembuat akun.
- */
+// Membuat akun pengelola baru dengan password acak yang hanya ditampilkan sekali.
 export async function POST(req: NextRequest) {
-  const user = await requireUser(req, ['pengelola'])
+  const user = await requireUser(req)
   if (user instanceof NextResponse) return user
 
   let body: unknown
@@ -49,7 +46,7 @@ export async function POST(req: NextRequest) {
     const password = generatePassword()
     const created = await prisma.users.create({
       data: {
-        email, full_name: parsed.data.full_name!, role: 'pengelola',
+        email, full_name: parsed.data.full_name!,
         password_hash: hashPassword(password), must_change_password: true,
       },
       select: USER_SELECT,

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { filterRuntimeHours } from '@/lib/devices'
 
+// Mengambil daftar alat aktif beserta waktu data terakhir dan lama pemakaian filternya.
 export async function GET() {
   try {
     const devices = await prisma.devices.findMany({

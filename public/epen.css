@@ -1,9 +1,5 @@
-/* EPEN — identitas visual bersama untuk semua halaman dashboard.
-   Krem kertas + garis tinta tegas + bayangan offset tanpa blur, aksen terakota.
-   Judul: Playfair Display SC · UI: Karla · Angka: JetBrains Mono. */
-
+/* Warna, bayangan, dan huruf dasar untuk tema gelap. */
 :root{
-  /* Tema gelap */
   --bg:#18120E;--surface:#221A15;--surface-2:#2B211B;
   --line:#7A6152;--border-soft:#3D3028;--shadow-c:#000000;
   --text:#EFE2D1;--text-strong:#FFF6EA;--muted:#C2AD9A;--muted-2:#A08A79;
@@ -20,6 +16,7 @@
   --sans:'Karla',system-ui,sans-serif;
   --mono:'JetBrains Mono',ui-monospace,monospace;
 }
+/* Warna pengganti untuk tema terang. */
 [data-theme="light"]{
   --bg:#FFF7EC;--surface:#FFFDF8;--surface-2:#FBEFDF;
   --line:#2B1D16;--border-soft:#EADBC7;--shadow-c:#2B1D16;
@@ -32,12 +29,13 @@
   --tint-off:#F3EADF;--ink-off:#4A3A30;
 }
 
+/* Gaya dasar seluruh halaman. */
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased}
 body{min-height:100vh;font-size:15px;line-height:1.45}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-/* TOPBAR & BRAND */
+/* Bilah atas halaman beserta logo dan nama EPEN. */
 .topbar{height:68px;display:flex;align-items:center;gap:16px;padding:0 32px;position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:2px solid var(--line)}
 .brand{display:flex;align-items:center;gap:12px;min-width:0;color:inherit;text-decoration:none;border-radius:8px}
 .brand-mark{width:38px;height:38px;flex-shrink:0;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);border:2px solid var(--line);border-radius:9px;box-shadow:var(--sh-sm)}
@@ -45,7 +43,7 @@ body{min-height:100vh;font-size:15px;line-height:1.45}
 .brand-title{font-family:var(--display);font-size:23px;font-weight:900;color:var(--text-strong);letter-spacing:.03em}
 .brand-sub{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
 
-/* TOMBOL — garis tinta + bayangan offset yang "ditekan" saat diklik */
+/* Gaya tombol dengan garis tebal dan bayangan yang tertekan saat diklik. */
 .btn,.btn-primary,.btn-ghost,.nav-back,.back-btn,.auth-btn,.theme-toggle,.pg-btn{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;
   border:2px solid var(--line);border-radius:10px;box-shadow:var(--sh-sm);
@@ -59,16 +57,16 @@ body{min-height:100vh;font-size:15px;line-height:1.45}
 .theme-toggle{width:40px;padding:0}
 .theme-toggle svg{width:18px;height:18px}
 
-/* TAG / EYEBROW */
+/* Label kecil di atas judul. */
 .tag{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:5px 11px;border:2px solid var(--line);background:var(--surface);color:var(--text-strong);font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .tag svg{color:var(--accent);flex-shrink:0}
 
-/* KARTU & JUDUL */
+/* Gaya kartu dan judul bagian. */
 .card{background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:22px;box-shadow:var(--sh);min-width:0}
 .h-title,.chart-title,.stats-title,.toolbar-title,.group-title{font-family:var(--display);font-size:22px;font-weight:700;color:var(--text-strong);letter-spacing:.01em;line-height:1.15;margin:0}
 .chart-sub,.toolbar-sub,.stats-sub{font-size:13px;color:var(--muted);margin-top:4px}
 
-/* BADGE STATUS */
+/* Lencana warna untuk status aman, waspada, berbahaya, dan mati. */
 .badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:1.5px solid currentColor;border-radius:6px;font-family:var(--sans);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
 .badge .dot-s{width:6px;height:6px;border-radius:50%;background:currentColor}
 .badge.aman{background:var(--tint-aman);color:var(--ink-aman)}
@@ -76,19 +74,18 @@ body{min-height:100vh;font-size:15px;line-height:1.45}
 .badge.bahaya{background:var(--tint-bahaya);color:var(--ink-bahaya)}
 .badge.off{background:var(--tint-off);color:var(--ink-off)}
 
-/* FORM */
+/* Gaya kotak isian formulir, termasuk kalender bawaan yang mengikuti tema halaman. */
 .field{display:flex;flex-direction:column;gap:5px}
 .field label{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .field input{background:var(--surface);border:2px solid var(--line);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:13px;color:var(--text);outline:none;color-scheme:light dark;min-width:0;transition:box-shadow .12s ease}
 .field input:focus{box-shadow:3px 3px 0 var(--accent)}
-/* Kalender bawaan browser mengikuti tombol tema, bukan tema OS */
 [data-theme="light"] .field input{color-scheme:light}
 [data-theme="dark"] .field input{color-scheme:dark}
 .field input[type="date"],.field input[type="datetime-local"]{cursor:pointer}
 .field input::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.75}
 .field input::-webkit-calendar-picker-indicator:hover{opacity:1}
 
-/* TABEL */
+/* Gaya tabel data. */
 .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:2px solid var(--line);border-radius:10px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 thead th{text-align:left;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--text-strong);background:var(--surface-2);padding:12px 14px;border-bottom:2px solid var(--line);white-space:nowrap}
@@ -104,7 +101,7 @@ td.dim{color:var(--muted-2)}
 td.last{text-align:right}
 td.empty-row{text-align:center;color:var(--muted);padding:32px;font-family:var(--sans)}
 
-/* MODAL KONFIRMASI — <dialog class="modal"> (lihat devices.html) */
+/* Gaya jendela konfirmasi. */
 .modal{width:min(440px,calc(100vw - 32px));padding:0;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);box-shadow:var(--sh-lg)}
 .modal::backdrop{background:rgba(20,12,8,.45)}
 .modal-body{padding:22px 22px 18px;display:flex;flex-direction:column;gap:10px}
@@ -116,13 +113,14 @@ td.empty-row{text-align:center;color:var(--muted);padding:32px;font-family:var(-
 .modal[open]{animation:modal-in .14s ease-out}
 @keyframes modal-in{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
 
-/* TAB HALAMAN PENGELOLA — Kelola Alat / Kelola Akun */
+/* Tab untuk berpindah antara halaman kelola alat dan kelola akun. */
 .admin-tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-top:16px}
 .admin-tabs a{padding:9px 14px;margin-bottom:-2px;border-bottom:3px solid transparent;font-size:14px;font-weight:800;color:var(--muted);text-decoration:none;white-space:nowrap}
 .admin-tabs a:hover{color:var(--text-strong)}
 .admin-tabs a[aria-current="page"]{color:var(--text-strong);border-bottom-color:var(--accent)}
 .admin-tabs a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 
+/* Penyesuaian tampilan untuk layar sempit seperti ponsel. */
 @media (max-width:720px){
   .topbar{padding:0 16px;gap:10px}
   .card{padding:16px}
@@ -131,6 +129,7 @@ td.empty-row{text-align:center;color:var(--muted);padding:32px;font-family:var(-
   .brand-sub,.nav-label{display:none}
   .nav-back,.back-btn{padding:0 12px}
 }
+/* Mematikan animasi untuk pengguna yang memilih mengurangi gerakan di perangkatnya. */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }

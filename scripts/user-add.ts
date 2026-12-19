@@ -1,30 +1,18 @@
-// Buat akun pengelola, atau reset password akun yang sudah ada (sekaligus mengaktifkannya lagi).
-// Password dibuat acak dan hanya dicetak sekali, supaya tidak tersimpan di riwayat terminal.
-// Sehari-hari pakai halaman Kelola Akun; script ini untuk akun pertama atau kalau semua akun terkunci.
-//
-//   npm run user:add -- --email=aslab@ugm.ac.id --name="Nama Aslab"
-//   npm run user:add -- --email=aslab@ugm.ac.id            # reset password akun yang sudah ada
-
 import { PrismaClient } from '@prisma/client'
 import { generatePassword, hashPassword } from '../lib/password'
+import { type FieldResult, parseEmail, parseText } from '../lib/validation'
+import { parseArgs } from './lib/args'
 
-const ROLES = ['pengelola']
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-function parseArgs(): Record<string, string> {
-  return Object.fromEntries(
-    process.argv.slice(2)
-      .filter(a => a.startsWith('--'))
-      .map(a => {
-        const [key, ...rest] = a.slice(2).split('=')
-        return [key, rest.join('=')]
-      })
-  )
-}
-
+// Koneksi ke database.
 const prisma = new PrismaClient()
 
-/** Catat ke riwayat aktivitas (Kelola Akun) dengan pelaku "terminal", supaya aksi darurat tetap terlihat. */
+// Mengambil nilai opsi yang sudah lolos pemeriksaan, atau menghentikan perintah dengan pesan kesalahan.
+function valid<T>(flag: string, r: FieldResult<T>): T {
+  if (!r.ok) throw new Error(`${flag} ${r.message}`)
+  return r.value
+}
+
+// Mencatat aksi dari terminal ke riwayat aktivitas supaya tetap terlihat di halaman.
 async function logFromTerminal(action: string, target: string, detail?: Record<string, unknown>) {
   try {
     await prisma.activity_logs.create({
@@ -35,14 +23,11 @@ async function logFromTerminal(action: string, target: string, detail?: Record<s
   }
 }
 
+// Membuat akun pengelola baru atau mengatur ulang password akun yang sudah ada lewat terminal.
 async function main() {
   const args  = parseArgs()
-  const email = (args.email ?? '').trim().toLowerCase()
-  const name  = (args.name ?? '').trim()
-  const role  = args.role ?? 'pengelola'
-
-  if (!EMAIL_RE.test(email)) throw new Error('--email wajib diisi dengan alamat email yang valid')
-  if (!ROLES.includes(role)) throw new Error(`--role harus salah satu dari: ${ROLES.join(', ')}`)
+  const email = valid('--email', parseEmail(args.email))
+  const name  = args.name?.trim() ? valid('--name', parseText(args.name)) : null
 
   const password = generatePassword()
   const existing = await prisma.users.findUnique({ where: { email } })
@@ -51,8 +36,8 @@ async function main() {
     await prisma.users.update({
       where: { id: existing.id },
       data:  {
-        password_hash: hashPassword(password), role, is_active: true, must_change_password: true,
-        session_version: { increment: 1 }, // sesi lama akun ini berakhir
+        password_hash: hashPassword(password), is_active: true, must_change_password: true,
+        session_version: { increment: 1 },
         ...(name && { full_name: name }),
       },
     })
@@ -61,9 +46,9 @@ async function main() {
   } else {
     if (!name) throw new Error('--name wajib diisi untuk akun baru')
     await prisma.users.create({
-      data: { email, full_name: name, role, password_hash: hashPassword(password), must_change_password: true },
+      data: { email, full_name: name, password_hash: hashPassword(password), must_change_password: true },
     })
-    console.log(`Akun ${email} (${name}) dibuat dengan role ${role}.`)
+    console.log(`Akun ${email} (${name}) dibuat.`)
     await logFromTerminal('user.create', email, { full_name: name })
   }
 
@@ -71,6 +56,7 @@ async function main() {
   console.log('Password ini hanya ditampilkan sekali. Kirim ke pemilik akun lewat jalur pribadi.')
 }
 
+// Menjalankan perintah pembuatan akun.
 main()
   .catch(err => {
     console.error(err instanceof Error ? err.message : err)

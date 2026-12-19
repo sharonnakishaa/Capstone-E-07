@@ -4,12 +4,9 @@ import { requireUser } from '@/lib/auth'
 import { LOGIN_LIMIT, clearLoginFailuresFor, clientIp, listLoginFailures } from '@/lib/rate-limit'
 import { logActivity } from '@/lib/activity'
 
-/**
- * Percobaan login gagal dalam jendela rate limit, per IP dan per email, beserta status kuncinya.
- * Email diberi nama akun kalau terdaftar, supaya pengelola tahu siapa yang terkunci.
- */
+// Menampilkan percobaan login gagal per IP dan per email beserta status blokirnya.
 export async function GET(req: NextRequest) {
-  const user = await requireUser(req, ['pengelola'])
+  const user = await requireUser(req)
   if (user instanceof NextResponse) return user
 
   try {
@@ -32,9 +29,9 @@ export async function GET(req: NextRequest) {
   }
 }
 
-/** Buka blokir satu IP atau satu email: DELETE ?ip=<ip> atau ?email=<email>. */
+// Membuka blokir login untuk satu IP atau satu email.
 export async function DELETE(req: NextRequest) {
-  const user = await requireUser(req, ['pengelola'])
+  const user = await requireUser(req)
   if (user instanceof NextResponse) return user
 
   const { searchParams } = new URL(req.url)

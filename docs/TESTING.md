@@ -155,20 +155,22 @@ Perintah untuk H-04 (PowerShell 7). Simpan payload BERBAHAYA dengan MAC alat has
 | I-03 | Field tidak valid | POST dengan `humidity_percent: 120`, `fan_duty_percent: 255`, `air_status: "BAHAYA"`. | `400 Validasi gagal`, dan ketiga field disebutkan di `details`. | | |
 | I-04 | MAC tidak terdaftar | POST dengan `mac_address: "24:6F:28:FF:FF:FF"`. | `404 MAC belum terdaftar atau alat tidak aktif` (bukan 500), dan log server mencatat MAC tersebut. | | |
 | I-05 | Payload valid (MAC) | POST payload contoh dari README (`mac_address` alat hasil seed). | `201` dengan `{ success: true, id, air_status }`, dan data muncul di dashboard alat yang benar. | | |
-| I-06 | Format MAC | POST dengan `mac_address: "246F28ABCDEF"`, lalu dengan `mac_address` **dan** `device_id` sekaligus. | Keduanya `400`: "harus format MAC seperti 24:6F:28:AB:CD:EF" dan "kirim salah satu saja". MAC huruf kecil (`24:6f:28:00:00:01`) tetap diterima `201`. | | |
-| I-07 | Firmware lama | POST dengan `device_id` (UUID hasil seed) dan `fuzzy_level: "MED"`. | `201`. `fuzzy_level` diabaikan tanpa error. | | |
+| I-06 | Format MAC | POST dengan `mac_address: "246F28ABCDEF"`, lalu tanpa `mac_address` sama sekali (hanya `device_id` UUID hasil seed). | Keduanya `400`, dengan `details` untuk `mac_address`: "harus format MAC seperti 24:6F:28:AB:CD:EF" dan "wajib diisi". MAC huruf kecil (`24:6f:28:00:00:01`) tetap diterima `201`. | | |
+| I-07 | Field tambahan | POST payload valid (`mac_address` alat hasil seed) ditambah `device_id` dan `fuzzy_level: "MED"`. | `201`. `device_id` dan `fuzzy_level` diabaikan tanpa error, dan data masuk ke alat milik MAC tersebut. | | |
 | I-08 | Daftarkan alat | `npm run device:add -- --mac=24:6F:28:FF:FF:FF --name="Epen Uji"`, lalu ulangi I-04. | Script mencetak MAC dan device_id. POST yang tadinya `404` sekarang `201`, dan alat "Epen Uji" muncul di Ringkasan Lab. | | |
 | I-09 | Suhu/RH kosong | POST payload valid dengan `temperature_celsius: null` dan `humidity_percent: null` (meniru SHT31 gagal baca). | `201`. Data tersimpan, kartu Suhu dan Kelembapan di dashboard menampilkan "—", dan nilai TVOC serta status tetap tampil normal. Payload dengan `temperature_celsius: "nan"` tetap ditolak `400`. | | |
+| I-10 | `device:add` — validasi | Jalankan `npm run device:add` tanpa opsi, lalu `-- --mac=24:6F:28:FF:FF:FF --name=<61 karakter> --location=<61 karakter> --inlet=150`, lalu `--inlet=lima`. | Setiap perintah berhenti dengan exit code 1 dan pesan yang sama dengan API Kelola Alat: "--mac harus format MAC seperti 24:6F:28:AB:CD:EF", "--name maksimal 60 karakter", "--location maksimal 60 karakter", "--inlet harus angka > 0 dan ≤ 100 (cm)". Tidak ada alat yang tersimpan atau berubah. | | |
 
 ## J. Tampilan
 
 | ID | Komponen | Langkah | Hasil yang diharapkan | Hasil | Catatan |
 |---|---|---|---|---|---|
-| J-01 | Tema gelap | Klik tombol tema di topbar. | Semua komponen berganti ke tema gelap, termasuk grafik, legend, banner, dan badge. Pilihan tema tersimpan setelah halaman dimuat ulang. | | |
-| J-02 | Tema di halaman log | Buka `/logs.html` setelah memilih tema gelap. | Halaman log memakai tema yang sama. | | |
+| J-01 | Tema gelap | Klik tombol tema di topbar. | Semua komponen berganti ke tema gelap, termasuk grafik, legend, banner, dan badge. Tooltip tombol berubah menjadi "Beralih ke mode terang". Pilihan tema tersimpan setelah halaman dimuat ulang, dan halaman tidak sempat berkedip terang saat dimuat. | | |
+| J-02 | Tema di halaman lain | Setelah memilih tema gelap, buka `/logs.html`, `/trends.html`, `/devices.html`, `/accounts.html`, dan `/login.html`. | Semua halaman memakai tema yang sama. Di Ringkasan Lab, dashboard, dan Tren, mengganti tema langsung menggambar ulang warna kartu/grafik. | | |
 | J-03 | Tablet (≤ 1100 px) | Ubah lebar jendela ke ±1000 px. | Kartu metrik jadi 2 kolom, dan grafik serta statistik bertumpuk. | | |
 | J-04 | Ponsel 375 px | DevTools → *device toolbar* → iPhone SE. | Kartu 1 kolom dan topbar terlipat. Tidak ada scroll horizontal di halaman; tabel bisa digeser di dalam kartunya sendiri. | | |
 | J-05 | Halaman log 375 px | Ulangi J-04 di `/logs.html`. | Form ekspor tersusun rapi, tombol Ekspor selebar layar, dan tabel bisa digeser di dalam kartu. | | |
+| J-06 | File bersama | Buka ketujuh halaman (`lab`, `index`, `logs`, `trends`, `devices`, `accounts`, `login`) dengan DevTools → Console dan Network terbuka. | `/epen.js` dimuat `200` di setiap halaman (dan `/auth.js` sesudahnya, kecuali di login). Console tidak menampilkan error seperti "Identifier … has already been declared" atau "… is not defined". | | |
 
 ## K. Retensi data
 
@@ -279,11 +281,13 @@ Prasyarat: dua akun pengelola (A dan B), dua browser atau satu jendela biasa + s
 | P-14 | Buka blokir IP | Lanjutkan salah password di jendela penyamaran sampai terkunci (M-11). Di browser 1, klik **Buka blokir** pada IP itu. | Sebelum dibuka: item IP berbingkai merah dengan "Terkunci sampai HH:MM WIB" dan tombol Buka blokir terakota. Setelah diklik: pesan hijau, item hilang, dan jendela penyamaran bisa langsung mencoba masuk lagi (hitung mundurnya tidak perlu ditunggu — muat ulang halaman login). Riwayat aktivitas mencatat siapa yang membuka. | | |
 | P-15 | Reset hitungan email | Klik **Reset hitungan** pada email asing dari P-13. | Item hilang dari Per email. Item IP tidak terpengaruh. `DELETE /api/admin/login-failures` tanpa parameter → `400`. | | |
 | P-16 | Riwayat — aksi akun | Lakukan P-03 (buat akun), P-05 (reset), P-06 (nonaktifkan), P-09 (ubah nama), P-11 (ganti password), dan P-14 (buka blokir). Lihat kartu **Riwayat aktivitas** tanpa memuat ulang halaman. | Setiap aksi muncul paling atas dengan waktu WIB, nama pelaku (email saat kursor diarahkan), dan kalimat yang benar, misalnya "Nama A **menonaktifkan akun** uji@ugm.ac.id" dengan kata kerja merah untuk nonaktif. Tidak ada password di riwayat. | | |
-| P-17 | Riwayat — aksi alat & data | Daftarkan alat, ubah lokasinya, nonaktifkan, catat penggantian filter (di alat aktif), hapus data satu hari (G-19), hapus alat (N-10), dan abaikan satu MAC. Lalu klik **Muat ulang** di kartu riwayat. | Semua aksi tercatat dengan target nama alat atau MAC. "Mengubah alat" menyebut field yang berubah. Hapus data menyebut jumlah baris dan rentang tanggal. Hapus alat menyebut jumlah log ikut terhapus dan tetap terbaca walau alatnya sudah tidak ada. | | |
+| P-17 | Riwayat — aksi alat & data | Daftarkan alat, ubah lokasinya, nonaktifkan, catat penggantian filter (di alat aktif), ekspor Excel satu hari lalu tanpa rentang (semua data) di halaman log, hapus data satu hari (G-19), hapus alat (N-10), dan abaikan satu MAC. Coba juga ekspor yang ditolak (rentang > 50.000 baris). Lalu klik **Muat ulang** di kartu riwayat. | Semua aksi tercatat dengan target nama alat atau MAC. "Mengubah alat" menyebut field yang berubah. Ekspor tampil sebagai "Nama **mengekspor data** N baris log <alat> ke Excel" dengan baris kecil "rentang: <tanggal>" atau "rentang: seluruh data", dan N sama dengan jumlah baris di file; ekspor yang ditolak tidak tercatat. Hapus data menyebut jumlah baris dan rentang tanggal. Hapus alat menyebut jumlah log ikut terhapus dan tetap terbaca walau alatnya sudah tidak ada. | | |
 | P-18 | Riwayat — script & paginasi | Jalankan `npm run user:add -- --email=<akun uji>`. Kalau riwayat > 30 baris, klik **Muat lebih banyak**. | Muncul "Script user:add **mereset password** …". Muat lebih banyak menambah 30 baris berikutnya tanpa duplikat, dan tombolnya hilang saat riwayat habis. | | |
 | P-19 | Password sementara — tidak bisa dilewati | Reset akun uji, lalu masuk di browser 2 tapi di langkah "Buat password baru" langsung buka `/devices.html`, `/logs.html`, dan `/accounts.html` lewat bilah alamat. Lewat DevTools di browser yang sama, kirim `GET /api/admin/users`. | Setiap halaman langsung kembali ke langkah "Buat password baru", kali ini **dengan** kolom "Password sementara" yang wajib diisi. API membalas `403` dengan `code: "must_change_password"`. Mengisi password sementara yang salah → pesan merah, dan dihitung sebagai login gagal (P-13). | | |
 | P-20 | Password sementara — keluar dulu | Di langkah "Buat password baru", klik **Keluar, ganti nanti**. | Kembali ke Ringkasan Lab dalam keadaan belum masuk. Halaman pemantauan bisa dibuka normal. Login berikutnya dengan password sementara kembali ke langkah ganti password. | | |
-| P-21 | Tampilan 375 px | DevTools → iPhone SE, tema gelap. Buka Kelola Akun dan modal password. | Tab tidak terpotong, kartu bertumpuk satu kolom, tombol form selebar penuh, tabel bisa digeser di dalam kartunya, dan modal password muat di layar. | | |
+| P-21 | Batas panjang dari server | Tanpa login, buka `/login.html` dengan DevTools → Network dan lihat respons `GET /api/auth/me`. Masuk, lalu di DevTools → Elements periksa input Email, Nama lengkap, Password baru/Ulangi di Kelola Akun, serta Nama alat/Lokasi di Kelola Alat. Reset akun uji, keluar, lalu di DevTools → Network → *Block request URL* blokir `/api/auth/me`, muat ulang login, masuk dengan password sementara, dan isi password baru 9 karakter, lalu 129 karakter (tempel). | Respons tanpa login hanya `{ user: null, idle_timeout_sec, password_min, password_max, email_max, text_max }`, tanpa data lain. Input mendapat `maxlength` 120 (email), 60 (nama/lokasi), dan 128 (password, ditambah `minlength` 10), sesuai respons itu; keterangan "Minimal 10 karakter." tampil. Saat `/api/auth/me` diblokir, keterangan kosong, input tanpa batas, dan Console tanpa error, tapi server tetap menolak dengan pesan merah "Password baru minimal 10 karakter" / "Password baru maksimal 128 karakter". | | |
+| P-22 | `user:add` — validasi | Jalankan `npm run user:add` tanpa opsi, lalu `-- --email=<121 karakter>@ugm.ac.id --name=Uji`, `-- --email=bukan-email --name=Uji`, dan `-- --email=<email baru> --name=<61 karakter>`. | Setiap perintah berhenti dengan exit code 1 dan pesan yang sama dengan API Kelola Akun: "--email wajib diisi", "--email maksimal 120 karakter", "--email harus alamat email yang valid", "--name maksimal 60 karakter". Tidak ada akun yang dibuat atau direset, dan Riwayat aktivitas tidak bertambah. | | |
+| P-23 | Tampilan 375 px | DevTools → iPhone SE, tema gelap. Buka Kelola Akun dan modal password. | Tab tidak terpotong, kartu bertumpuk satu kolom, tombol form selebar penuh, tabel bisa digeser di dalam kartunya, dan modal password muat di layar. | | |
 
 ---
 
@@ -299,12 +303,12 @@ Prasyarat: dua akun pengelola (A dan B), dua browser atau satu jendela biasa + s
 | F. Tabel log di dashboard | 4 | | | |
 | G. Halaman log, ekspor, dan hapus data | 21 | | | |
 | H. Notifikasi email | 5 | | | |
-| I. Validasi API | 9 | | | |
-| J. Tampilan | 5 | | | |
+| I. Validasi API | 10 | | | |
+| J. Tampilan | 6 | | | |
 | K. Retensi data | 7 | | | |
 | L. Ringkasan Lab | 12 | | | |
 | M. Login Pengelola Lab | 15 | | | |
 | N. Kelola Alat | 11 | | | |
 | O. Tren jangka panjang | 8 | | | |
-| P. Kelola Akun | 21 | | | |
-| **Total** | **155** | | | |
+| P. Kelola Akun | 23 | | | |
+| **Total** | **159** | | | |

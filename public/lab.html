@@ -12,11 +12,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700;800&family=Playfair+Display+SC:wght@700;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/epen.css">
 <style>
+  /* Gaya jam pembaruan di bilah atas dan tata letak isi halaman. */
   .updated{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
 
   main{max-width:1280px;margin:0 auto;padding:36px 24px 56px;display:flex;flex-direction:column;gap:28px}
 
-  /* HERO RINGKASAN */
+  /* Bagian ringkasan di atas yang berisi judul kondisi lab dan jumlah alat per status. */
   .summary{display:flex;align-items:flex-end;gap:20px 32px;flex-wrap:wrap}
   .sum-text{display:flex;flex-direction:column;gap:16px;min-width:0}
   .sum-title{font-family:var(--display);font-size:44px;font-weight:900;color:var(--text-strong);letter-spacing:.01em;line-height:1.02;margin:0}
@@ -26,15 +27,16 @@
   .sum-pill i{width:10px;height:10px;border-radius:3px;display:inline-block;border:1.5px solid var(--line)}
   .sum-pill.zero{opacity:.5;box-shadow:none}
 
+  /* Kotak pesan kesalahan saat server tidak bisa dihubungi. */
   .error{display:none;padding:12px 16px;border-radius:10px;background:var(--err-bg);border:2px solid var(--err-border);color:var(--err-text);font-size:14px;font-weight:600}
   .error.show{display:block}
 
-  /* GRUP & GRID */
+  /* Judul kelompok lokasi dan susunan kartu alat. */
   .group-title{margin-bottom:14px}
   .group-title small{font-family:var(--sans);font-size:13px;font-weight:700;color:var(--muted);margin-left:8px;letter-spacing:.04em}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px}
 
-  /* KARTU DEVICE — garis kiri tebal mengikuti warna status */
+  /* Kartu satu alat dengan garis kiri berwarna sesuai statusnya. */
   .dev-card{display:flex;flex-direction:column;gap:12px;background:var(--surface);border:2px solid var(--line);border-left-width:10px;border-radius:12px;padding:18px 18px 16px;box-shadow:var(--sh);color:inherit;text-decoration:none;transition:transform .12s ease,box-shadow .12s ease;min-width:0}
   .dev-card:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--shadow-c)}
   .dev-card:active{transform:translate(2px,2px);box-shadow:var(--sh-sm)}
@@ -52,8 +54,10 @@
   .dev-card.offline .dc-value,.dev-card.offline .dc-raw,.dev-card.offline .dc-stats{opacity:.5}
   .badge{flex-shrink:0}
 
+  /* Pesan ketika belum ada alat aktif. */
   .empty{background:var(--surface);border:2px dashed var(--line);border-radius:12px;padding:40px 20px;text-align:center;color:var(--muted)}
 
+  /* Penyesuaian tampilan untuk layar sempit seperti ponsel. */
   @media (max-width:720px){
     .updated{font-size:11px}
     main{padding:24px 16px 40px;gap:20px}
@@ -62,15 +66,16 @@
     .grid{grid-template-columns:1fr}
   }
   @media (max-width:420px){
-    /* Topbar sempit: jam pembaruan disembunyikan (tiap kartu sudah menampilkan umur datanya) */
     .updated{display:none}
     #authWidget{margin-left:auto}
   }
 </style>
+<script src="/epen.js"></script>
 <script src="/auth.js"></script>
 </head>
 <body>
 
+<!-- Bilah atas berisi logo, jam pembaruan, tombol akun, dan tombol tema. -->
 <header class="topbar">
   <a class="brand" href="/lab.html" aria-label="EPEN — Ringkasan Lab">
     <span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(45 12 12)"><rect x="9.5" y="0.5" width="5" height="9" rx="2"/><path d="M12 9.5v5.5"/><path d="M10.6 15h2.8L12 20.5z"/></g><path d="M2.5 21.5h6"/><path d="M3.5 12.5c-1.2-1.4 1.2-2.6 0-4M7 9c-1.2-1.4 1.2-2.6 0-4"/></svg></span>
@@ -82,6 +87,7 @@
 </header>
 
 <main>
+  <!-- Ringkasan kondisi seluruh alat di lab. -->
   <section class="summary" aria-live="polite">
     <div class="sum-text">
       <span class="tag"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Kondisi Seluruh Alat</span>
@@ -90,49 +96,23 @@
     <div class="sum-pills" id="sumPills"></div>
   </section>
 
+  <!-- Tempat pesan kesalahan. -->
   <div class="error" id="errorBox" role="alert"></div>
 
+  <!-- Tempat kartu alat yang dikelompokkan per lokasi. -->
   <div id="groups"></div>
 </main>
 
 <script>
-/* THEME */
-(function(){
-  const root=document.documentElement,btn=document.getElementById('themeToggle');
-  const MOON=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg>`;
-  const SUN=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
-  function apply(t){
-    root.dataset.theme=t;btn.innerHTML=t==='light'?MOON:SUN;
-    try{localStorage.setItem('epen-theme',t)}catch(e){}
-    if(window.CFG&&window._last) render(window._last);
-  }
-  btn.addEventListener('click',()=>apply(root.dataset.theme==='light'?'dark':'light'));
-  const saved=(()=>{try{return localStorage.getItem('epen-theme')}catch(e){return null}})();
-  apply(saved==='dark'?'dark':'light');
-})();
+// Menggambar ulang kartu ketika tema berganti supaya warnanya ikut berubah.
+onThemeChange(()=>{ if(window.CFG&&window._last) render(window._last); });
 
-/* HELPERS */
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const isLight=()=>document.documentElement.dataset.theme==='light';
-function fmtNum(v,d=0){return v==null?'—':Number(v).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});}
-function fmtTime(iso){return new Date(iso).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false});}
-function fmtAge(ms){
-  const s=Math.max(0,Math.round(ms/1000));
-  if(s<60) return `${s} detik lalu`;
-  if(s<3600) return `${Math.floor(s/60)} menit lalu`;
-  if(s<86400) return `${Math.floor(s/3600)} jam lalu`;
-  return `${Math.floor(s/86400)} hari lalu`;
-}
-const cssVar=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const OFFLINE_COLOR=()=>cssVar('--muted-2');
-const statusColor=k=>k==='OFFLINE'?OFFLINE_COLOR():(isLight()?CFG.statuses[k].text_light:CFG.statuses[k].color);
+// Nama kelas lencana untuk setiap status.
 const BADGE={AMAN:'aman',WASPADA:'waspada',BERBAHAYA:'bahaya',OFFLINE:'off'};
-// Urutan tampil: yang paling perlu ditangani di atas. OFFLINE di atas AMAN karena alat tidak terpantau.
+// Urutan tampil alat, dari yang paling perlu ditangani sampai yang aman.
 const SEVERITY={BERBAHAYA:3,WASPADA:2,OFFLINE:1,AMAN:0};
 
-/* CONFIG */
+// Mengambil pengaturan dari server dan terus mencoba lagi sampai berhasil.
 window.CFG=null;
 async function loadConfig(){
   for(;;){
@@ -147,9 +127,10 @@ async function loadConfig(){
     }
   }
 }
+// Menampilkan atau menyembunyikan pesan kesalahan.
 function showError(msg){const el=$('errorBox');el.textContent=msg;el.classList.toggle('show',!!msg);}
 
-/* RENDER */
+// Menentukan status alat, termasuk mati kalau datanya sudah terlalu lama.
 function deviceState(d,serverTime){
   const l=d.latest;
   if(!l) return {status:'OFFLINE',ageMs:null};
@@ -158,6 +139,7 @@ function deviceState(d,serverTime){
   return {status,ageMs};
 }
 
+// Membuat tampilan kartu untuk satu alat.
 function cardHtml(d,st){
   const l=d.latest, off=st.status==='OFFLINE';
   const tvoc=l?(l.tvoc_kalman_ppb??l.tvoc_raw_ppb):null;
@@ -187,13 +169,13 @@ function cardHtml(d,st){
     </a>`;
 }
 
+// Menampilkan ringkasan dan kartu semua alat yang dikelompokkan per lokasi.
 function render({data,server_time}){
   window._last={data,server_time};
   const items=data.map(d=>({d,st:deviceState(d,server_time)}));
   const counts={BERBAHAYA:0,WASPADA:0,AMAN:0,OFFLINE:0};
   items.forEach(it=>counts[it.st.status]++);
 
-  // Ringkasan atas
   const n=items.length;
   let title;
   if(!n) title='Belum ada perangkat terdaftar';
@@ -208,9 +190,8 @@ function render({data,server_time}){
     <span class="sum-pill${counts[k]?'':' zero'}"><i style="background:${statusColor(k)}"></i>${k}<b>${counts[k]}</b></span>`).join('');
   document.title=(counts.BERBAHAYA?`(${counts.BERBAHAYA} BERBAHAYA) `:counts.WASPADA?`(${counts.WASPADA} WASPADA) `:'')+'EPEN — Ringkasan Lab';
 
-  // Kartu, dikelompokkan per lokasi
   if(!n){
-    $('groups').innerHTML='<div class="empty">Belum ada perangkat aktif. Daftarkan perangkat terlebih dahulu (atau jalankan <code>npm run db:seed</code>).</div>';
+    $('groups').innerHTML='<div class="empty">Belum ada alat aktif. Daftarkan atau aktifkan alat di Kelola Alat.</div>';
     return;
   }
   const byName=(a,b)=>a.d.device_name.localeCompare(b.d.device_name,'id',{numeric:true});
@@ -228,7 +209,7 @@ function render({data,server_time}){
     }).join('<div style="height:28px"></div>');
 }
 
-/* FETCH */
+// Mengambil kondisi terbaru semua alat dari server tanpa menumpuk permintaan.
 let inFlight=false;
 async function loadOverview(){
   if(inFlight) return;
@@ -248,6 +229,7 @@ async function loadOverview(){
   }
 }
 
+// Menyiapkan halaman lalu memperbarui data secara berkala.
 (async function init(){
   EpenAuth.renderWidget($('authWidget'));
   await loadConfig();

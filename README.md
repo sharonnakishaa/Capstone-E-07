@@ -42,7 +42,7 @@ ESP32 pada alat membaca sensor, menyaring nilai TVOC dengan **Kalman filter**, l
 **Halaman log (`/logs.html`)**
 - Semua data sensor dengan pagination 50 baris per halaman.
 - Filter rentang tanggal (WIB, salah satu sisi boleh kosong). Rentang tersimpan di URL (`?device=<id>&from=YYYY-MM-DD&to=YYYY-MM-DD`), jadi bisa dimuat ulang atau dibagikan. Default: semua data.
-- Ekspor Excel (`.xlsx`) persis untuk rentang yang sedang ditampilkan, maksimal 50.000 baris, dengan baris judul berwarna dan dibekukan. Khusus Pengelola Lab.
+- Ekspor Excel (`.xlsx`) persis untuk rentang yang sedang ditampilkan, maksimal 50.000 baris, dengan baris judul berwarna dan dibekukan. Khusus Pengelola Lab. Ekspor yang berhasil dicatat di [riwayat aktivitas](#riwayat-aktivitas) (siapa, alat, rentang, jumlah baris).
 - **Hapus data** untuk rentang yang sedang ditampilkan (misalnya data dummy dari seed atau sesi uji yang gagal). Khusus Pengelola Lab. Modal konfirmasi menampilkan jumlah baris yang akan hilang, menawarkan ekspor dulu, dan mewajibkan mengetik nama alat. Ringkasan per jam (`sensor_hourly`) di rentang itu ikut dihapus, jadi grafik tren dan jam operasi filter ikut berubah. Penghapusan dicatat di [riwayat aktivitas](#riwayat-aktivitas) (siapa, alat, rentang, jumlah baris).
 
 **Login Pengelola Lab (`/login.html`)**
@@ -52,6 +52,7 @@ ESP32 pada alat membaca sensor, menyaring nilai TVOC dengan **Kalman filter**, l
 **Kelola Alat (`/devices.html`, khusus Pengelola Lab)**
 - Daftarkan alat dari panel **Alat baru terdeteksi** (MAC yang mengirim data tapi belum terdaftar) tanpa mengetik MAC.
 - Tambah, ubah, serta aktifkan/nonaktifkan alat. Lihat [Mendaftarkan alat](#mendaftarkan-alat).
+- **Hapus permanen** alat yang sudah nonaktif, beserta semua log dan ringkasan per jamnya. Modal konfirmasi menampilkan jumlah data yang akan hilang dan mewajibkan mengetik nama alat. Penghapusan dicatat di [riwayat aktivitas](#riwayat-aktivitas).
 
 **Backend**
 - Validasi payload ESP32: tipe, rentang, dan enum. Semua field yang salah dilaporkan sekaligus.
@@ -90,7 +91,7 @@ Lalu `dust_rise_ugm3 = max(0, dust_outlet_ugm3 − nilai diam)` dan `dust_idle_u
 - **Next.js 16** (App Router). Route Handlers ada di `app/api/*`.
 - **Prisma** + **PostgreSQL** (Supabase).
 - **Nodemailer** untuk notifikasi email.
-- Frontend berupa HTML/CSS/JS murni di `public/lab.html`, `public/index.html`, dan `public/logs.html`. Grafiknya SVG buatan sendiri, tanpa library chart. Halaman mengambil data baru dengan polling tiap 5 detik.
+- Frontend berupa HTML/CSS/JS murni di `public/` (`lab.html`, `index.html`, `logs.html`, `trends.html`, `devices.html`, `accounts.html`, `login.html`), dengan gaya bersama di `public/epen.css` dan helper JavaScript bersama di `public/epen.js` (tema, format angka/waktu WIB, `api()`, modal konfirmasi). Grafiknya SVG buatan sendiri, tanpa library chart. Halaman mengambil data baru dengan polling tiap 5 detik.
 
 ## Menjalankan secara lokal
 
@@ -125,6 +126,8 @@ Halaman:
 - `/logs.html?device=<id>` → log data lengkap satu alat
 - `/trends.html?device=<id>&days=30` → tren jangka panjang satu alat (`days` = 7, 30, atau 90)
 
+> **Dependencies.** Yang dibutuhkan saat aplikasi berjalan ada di `dependencies` (`next`, `react`, `@prisma/client`, `exceljs`, `nodemailer`, `dotenv`). Alat build dan pengembangan ada di `devDependencies`: `prisma` (CLI untuk `prisma generate` dan `db push`), `typescript`, `@types/*`, dan `tsx`. Vercel memasang `devDependencies` saat build, jadi `postinstall`/`build` tetap bisa menjalankan `prisma generate`. Jangan set `NPM_CONFIG_PRODUCTION=true` atau perintah install `--omit=dev` di project Vercel, karena `prisma` CLI tidak akan terpasang.
+
 > **Windows: `EPERM: operation not permitted, rename ... query_engine-windows.dll.node`** saat `npm run build` atau `npm install`. Artinya file engine Prisma sedang dipakai proses lain. Hentikan dulu `npm run dev`, `npm run simulate`, dan Prisma Studio, lalu ulangi perintahnya.
 
 ## Seed data
@@ -135,7 +138,7 @@ npm run db:seed -- --devices=4    # 4 alat (maksimal 20)
 ```
 
 Seed membuat:
-- user `admin@epen.local` dengan role `pengelola`. Kalau akun ini belum ada, password-nya dibuat acak dan **hanya ditampilkan sekali** di terminal. Kalau sudah ada, password tidak diubah.
+- akun Pengelola Lab `admin@epen.local`. Kalau akun ini belum ada, password-nya dibuat acak dan **hanya ditampilkan sekali** di terminal. Kalau sudah ada, password tidak diubah.
 - device `Epen Meja 1` … `Epen Meja N` di `Lab DTETI` dengan `inlet_distance_cm = 5`. MAC address-nya `24:6F:28:00:00:01`, `…:02`, dan seterusnya.
 - ±2.160 log per alat (3 jam × interval 5 detik) yang berakhir di waktu sekarang. `filter_installed_at` diisi dengan waktu awal data.
 
@@ -158,7 +161,8 @@ Setelah login, buka tautan **Kelola Alat** (ikon roda gigi) di topbar.
 Di halaman yang sama:
 - **Tambah alat manual:** isi MAC dari Serial Monitor kalau alatnya belum dinyalakan.
 - **Ubah:** nama, lokasi, jarak inlet, atau MAC (misalnya memperbaiki salah ketik).
-- **Nonaktifkan / Aktifkan:** alat nonaktif tidak tampil di Ringkasan Lab dan datanya ditolak, tapi data lamanya tetap tersimpan. Pakai ini untuk alat dummy hasil seed. **Alat tidak bisa dihapus dari UI**, karena menghapus alat ikut menghapus semua datanya.
+- **Nonaktifkan / Aktifkan:** alat nonaktif tidak tampil di Ringkasan Lab dan datanya ditolak, tapi data lamanya tetap tersimpan. Pakai ini untuk alat dummy hasil seed.
+- **Hapus:** hanya muncul untuk alat **nonaktif**. Alat dihapus permanen beserta semua log dan ringkasan per jamnya, setelah mengetik nama alat di modal konfirmasi. Tindakan ini tidak bisa dibatalkan, jadi ekspor dulu data yang masih diperlukan. Kalau alat yang dihapus masih menyala, MAC-nya muncul lagi di "Alat baru terdeteksi".
 - **Abaikan:** menghapus MAC dari daftar "Alat baru terdeteksi" (misalnya alat uji milik orang lain). Kalau alat itu masih mengirim data, MAC-nya akan muncul lagi.
 
 **Lewat terminal (cadangan)**
@@ -168,7 +172,7 @@ npm run device:add -- --mac=24:6F:28:AB:CD:EF --name="Epen Meja 1"
 npm run device:add -- --mac=24:6F:28:AB:CD:EF --name="Epen Meja 1" --location="Lab DTETI" --inlet=5
 ```
 
-Kalau MAC sudah terdaftar, script memperbarui nama, lokasi, dan jarak inlet, lalu mengaktifkan kembali alatnya.
+Kalau MAC sudah terdaftar, script memperbarui nama, lokasi, dan jarak inlet, lalu mengaktifkan kembali alatnya. Input diperiksa dengan fungsi yang sama dengan API Kelola Alat (`parseDeviceInput`): nama dan lokasi maksimal 60 karakter, inlet > 0 dan ≤ 100 cm. Lokasi dan inlet yang tidak diisi memakai nilai bawaan yang sama (Lab DTETI, 5 cm). Input yang ditolak tidak menyentuh database.
 
 ## Simulator ESP32
 
@@ -217,7 +221,7 @@ Simulator di `scripts/lib/simulation.ts` terdiri dari dua bagian.
 
 ## Login dan akun
 
-Hanya ada satu role, **`pengelola`** (aslab, PIC alat, atau tim Epen). Pengunjung tanpa login tetap bisa melihat Ringkasan Lab, dashboard detail, dan halaman log.
+Hanya ada satu jenis akun, **Pengelola Lab** (aslab, PIC alat, atau tim Epen), jadi server tidak memeriksa role: akun yang login dan aktif boleh melakukan semua aksi pengelola. Kolom `users.role` di database tidak dipakai aplikasi (selalu `pengelola`) dan dibiarkan supaya tidak perlu migrasi. Pengunjung tanpa login tetap bisa melihat Ringkasan Lab, dashboard detail, dan halaman log.
 
 | Aksi | Tanpa login | Pengelola Lab |
 |---|---|---|
@@ -231,7 +235,7 @@ Hanya ada satu role, **`pengelola`** (aslab, PIC alat, atau tim Epen). Pengunjun
 - Semua Pengelola Lab boleh membuat akun, mereset password, mengubah nama, dan menonaktifkan/mengaktifkan akun pengelola lain.
 - Password akun baru dan hasil reset **dibuat acak oleh server dan hanya ditampilkan sekali** (dengan tombol Salin). Kirim ke pemilik akun lewat jalur pribadi.
 - **Password acak itu sementara** (`users.must_change_password`). Saat pemilik akun masuk, halaman login langsung menampilkan langkah "Buat password baru" (password sementara yang baru diketik dipakai ulang, tidak perlu diketik dua kali). Sampai password diganti, **server menolak semua aksi pengelola** dengan `403` (`code: "must_change_password"`), dan setiap halaman yang dibuka mengarahkan kembali ke langkah itu. Halaman pemantauan tetap bisa dibuka setelah memilih "Keluar, ganti nanti". Di daftar akun, akun seperti ini ditandai "Password sementara". Berlaku juga untuk akun dari `npm run user:add` dan akun admin seed.
-- **Ganti password sendiri** butuh password saat ini (minimal 10 karakter untuk password baru). Password saat ini yang salah dihitung sebagai login gagal di rate limit yang sama.
+- **Ganti password sendiri** butuh password saat ini (password baru 10–128 karakter). Password saat ini yang salah dihitung sebagai login gagal di rate limit yang sama.
 - Akun **tidak bisa dihapus**, hanya dinonaktifkan. Menghapus user ikut menghapus alat yang ia daftarkan beserta semua lognya (`onDelete: Cascade`). Akun nonaktif tidak bisa masuk; setelah password benar, login membalas `403` "Akun ini dinonaktifkan".
 - Pengaman: tidak bisa menonaktifkan atau mereset akun sendiri dari daftar, dan perubahan berjalan dalam transaksi *serializable*, jadi dua pengelola yang saling menonaktifkan bersamaan tidak bisa menyisakan nol akun aktif.
 
@@ -242,7 +246,7 @@ npm run user:add -- --email=aslab@ugm.ac.id --name="Nama Aslab"   # akun baru
 npm run user:add -- --email=aslab@ugm.ac.id                       # reset password (dan aktifkan lagi) akun yang ada
 ```
 
-Password dibuat acak, **hanya ditampilkan sekali**, dan tidak perlu diketik di terminal, jadi tidak tersimpan di riwayat shell.
+Password dibuat acak, **hanya ditampilkan sekali**, dan tidak perlu diketik di terminal, jadi tidak tersimpan di riwayat shell. Email dan nama diperiksa dengan fungsi yang sama dengan API Kelola Akun (`parseEmail`, `parseText`): email maksimal 120 karakter, nama maksimal 60 karakter. Jadi script tidak bisa membuat akun yang ditolak lewat halaman, dan input yang ditolak tidak menyentuh database.
 
 Cara kerja sesi:
 - Setelah login, browser menyimpan cookie `epen_session` (`HttpOnly`, `SameSite=Lax`, `Secure` di Production) yang berlaku **maksimal 7 hari** sejak login (tidak diperpanjang).
@@ -251,7 +255,7 @@ Cara kerja sesi:
   - Klik, ketik, scroll, atau sentuh di halaman mana pun dihitung sebagai aktivitas. `auth.js` mengirim ping ke `GET /api/auth/me` paling sering sekali per menit, dan hanya route itu yang memperbarui waktu aktivitas di cookie. Aktivitas di satu tab berlaku untuk semua tab (lewat `localStorage`).
   - Satu menit sebelum habis muncul peringatan dengan hitung mundur dan tombol **Tetap masuk**. Kalau tidak ada respons, browser keluar sendiri, halaman dimuat ulang dalam tampilan publik, dan muncul keterangan "Sesi pengelola berakhir otomatis setelah 30 menit tidak aktif".
   - Sekadar membiarkan dashboard terbuka (polling data otomatis) **tidak** dihitung sebagai aktivitas.
-- Cookie membawa versi sesi (`users.session_version`). Versi itu naik saat password diganti/direset atau akun dinonaktifkan, sehingga **semua sesi lama akun itu langsung berakhir**. Saat ganti password sendiri, perangkat yang dipakai langsung diberi cookie baru dan tetap masuk. Cookie lama tanpa versi dianggap versi 0.
+- Cookie membawa versi sesi (`users.session_version`). Versi itu naik saat password diganti/direset atau akun dinonaktifkan, sehingga **semua sesi lama akun itu langsung berakhir**. Saat ganti password sendiri, perangkat yang dipakai langsung diberi cookie baru dan tetap masuk. Cookie format lama (tanpa versi sesi atau waktu aktivitas) tidak berlaku lagi, jadi penggunanya perlu masuk ulang.
 - Isi cookie ditandatangani HMAC-SHA256 dengan `SESSION_SECRET`, jadi tidak bisa dipalsukan. Mengganti `SESSION_SECRET` membuat semua sesi yang ada tidak berlaku.
 - Password disimpan sebagai hash scrypt (modul `crypto` bawaan Node, tanpa dependency tambahan).
 - Login yang gagal dijeda ±0,6 detik untuk memperlambat tebakan password.
@@ -272,7 +276,7 @@ Aksi pengelola disimpan di tabel `activity_logs` dan ditampilkan di kartu **Riwa
 |---|---|
 | Akun | buat akun, ubah nama, aktifkan/nonaktifkan, reset password (termasuk lewat `npm run user:add`, pelaku "Script user:add"), ganti password sendiri |
 | Alat | daftarkan, ubah (field yang berubah), aktifkan/nonaktifkan, hapus permanen (jumlah log ikut terhapus), abaikan MAC, catat penggantian filter |
-| Data | hapus data per rentang (alat, rentang, jumlah baris) |
+| Data | hapus data per rentang (alat, rentang, jumlah baris), ekspor Excel yang berhasil (alat, rentang, jumlah baris) |
 | Login | buka blokir IP/email |
 
 - Nama dan email pelaku serta nama target disimpan sebagai teks, jadi riwayat tetap terbaca walau alat sudah dihapus atau akun dinonaktifkan.
@@ -344,11 +348,13 @@ lib/
   activity.ts           Catat riwayat aktivitas pengelola (logActivity)
   devices.ts            Perhitungan jam operasi filter
   retention.ts          Retensi data (dipakai cron dan script db:retention)
-  auth.ts               Sesi login (cookie bertanda tangan) dan pengecekan role
+  auth.ts               Sesi login (cookie bertanda tangan) dan requireUser untuk route pengelola
   password.ts           Hash dan verifikasi password (scrypt)
   rate-limit.ts         Rate limit login (percobaan gagal per IP dan per email)
   secure-compare.ts     Perbandingan secret waktu-konstan (API key, CRON_SECRET)
   email.ts              Template dan pengiriman email peringatan
+  export-xlsx.ts        Susun file Excel ekspor log (kolom, format, border)
+  wib.ts                Konstanta dan helper zona waktu WIB (UTC+7)
   prisma.ts             Instance Prisma Client
 prisma/
   schema.prisma         Skema database (users, devices, sensor_logs, sensor_hourly, unregistered_macs, login_failures, activity_logs)
@@ -357,16 +363,22 @@ public/
   index.html            Dashboard detail satu alat (HTML/CSS/JS murni, grafik SVG)
   logs.html             Halaman log + ekspor Excel
   trends.html           Tren jangka panjang (7/30/90 hari) per alat
-  devices.html          Kelola Alat — daftarkan, ubah, nonaktifkan alat (khusus pengelola)
+  devices.html          Kelola Alat — daftarkan, ubah, nonaktifkan, hapus alat nonaktif (khusus pengelola)
   accounts.html         Kelola Akun — akun pengelola dan ganti password sendiri (khusus pengelola)
-  auth.js               Widget Masuk/Keluar + tautan Kelola Alat untuk semua halaman
+  login.html            Login Pengelola Lab (termasuk langkah ganti password sementara)
+  epen.js               Helper bersama semua halaman: tema, $, esc, format angka/waktu WIB, api(), modal konfirmasi
+  auth.js               Widget Masuk/Keluar + tautan Kelola Alat untuk semua halaman (dimuat setelah epen.js)
+  epen.css              Token warna/tipografi dan komponen bersama semua halaman
+  manifest.webmanifest  Web app manifest (nama, ikon, warna tema, halaman awal)
 scripts/
   lib/simulation.ts     Port logika firmware (Kalman, fuzzy, fase) + model lingkungan
+  lib/args.ts           parseArgs() bersama untuk opsi --key=value semua script
   seed.ts               Seed user, device, dan data historis
   simulate.ts           Simulator ESP32
   retention.ts          Jalankan retensi data secara manual
   user-add.ts           Buat akun Pengelola Lab / reset password
   device-add.ts         Daftarkan alat berdasarkan MAC address
+  check-dust.ts         Uji perhitungan kenaikan debu outlet (tanpa database)
 docs/
   TESTING.md            Checklist uji manual fungsional dashboard
 vercel.json             Jadwal Vercel Cron (retensi data harian)
@@ -393,7 +405,6 @@ Uji otomatis perhitungan kenaikan debu outlet (tanpa basis data): `npx tsx scrip
 | `SMTP_USER` | ✅* | Username SMTP, juga dipakai sebagai alamat pengirim. |
 | `SMTP_PASS` | ✅* | Password SMTP (untuk Gmail, pakai *App Password*). |
 | `ALERT_EMAIL_TO` | | Penerima notifikasi, dipisah koma. Kalau kosong, email tidak dikirim. |
-| `PORT` | | Port server, default `3000`. |
 
 \* Wajib kalau notifikasi email ingin diaktifkan.
 
@@ -438,8 +449,7 @@ ESP32 mengirim satu pembacaan setiap **5 detik** lewat **HTTPS** (`WiFiClientSec
 
 | Field | Tipe | Wajib | Aturan validasi | Keterangan |
 |---|---|---|---|---|
-| `mac_address` | string | ✅* | Format `24:6F:28:AB:CD:EF` (huruf kecil dinormalisasi ke huruf besar). Harus terdaftar dan aktif. | Identitas alat. Firmware semua alat bisa identik. Daftarkan dengan `npm run device:add`. |
-| `device_id` | string (UUID) | ✅* | Harus terdaftar dan `is_active = true` | Alternatif `mac_address` (dipakai kode lama). |
+| `mac_address` | string | ✅ | Format `24:6F:28:AB:CD:EF` (huruf kecil dinormalisasi ke huruf besar). Harus terdaftar dan aktif. | Satu-satunya identitas alat, jadi firmware semua alat bisa identik. Daftarkan lewat Kelola Alat atau `npm run device:add`. |
 | `tvoc_raw_ppb` | number | ✅ | Finite, ≥ 0 | TVOC mentah dari SGP30. Bernilai 0 selama 15 detik pertama (pemanasan SGP30). |
 | `tvoc_kalman_ppb` | number \| null | | Finite, ≥ 0 | TVOC Kalman **absolut** (= baseline + estimasi). `null` selama pemanasan. |
 | `tvoc_baseline_ppb` | number \| null | | Finite, ≥ 0 | Baseline udara bersih yang direkam saat alat menyala. `null` selama pemanasan. Dipakai untuk garis ambang. |
@@ -451,8 +461,7 @@ ESP32 mengirim satu pembacaan setiap **5 detik** lewat **HTTPS** (`WiFiClientSec
 | `fan_duty_percent` | number | ✅ | Finite, **0–100** (persen, **bukan** 0–255) | Duty kipas hasil fuzzy Sugeno (rata-rata terbobot, kontinu). 0 selama pemanasan. |
 | `fan_rpm` | integer \| null | | Bilangan bulat ≥ 0 | Putaran kipas dari sinyal tacho. Firmware mengirim `null` kalau `USE_TACH 0` di `epen_config.h`. |
 
-\* Kirim **tepat satu** dari `mac_address` atau `device_id`. Mengirim keduanya ditolak `400`.
-
+- `device_id` **tidak lagi diterima** sebagai identitas. Payload tanpa `mac_address` ditolak `400` ("wajib diisi"), dan `device_id` yang ikut terkirim diabaikan seperti field tak dikenal lainnya.
 - Field opsional boleh dihilangkan atau diisi `null`. **Jangan kirim `NaN` atau `Infinity`**: keduanya bukan JSON yang valid, sehingga seluruh request ditolak `400 Body bukan JSON valid`. Ganti dengan `null` sebelum diserialisasi. Field yang tidak dikenal diabaikan, misalnya `fuzzy_level` dari firmware lama.
 - **Fase pemanasan (±45 detik setelah alat menyala):** SGP30 pemanasan 15 detik, lalu baseline direkam 30 detik. Selama fase ini firmware mengirim `tvoc_kalman_ppb` dan `tvoc_baseline_ppb` = `null`, `air_status` = `AMAN`, dan kipas mati. Dashboard menampilkan keterangan **"Pemanasan sensor"**.
 - **Ambang status di firmware relatif terhadap baseline:** WASPADA mulai **baseline + 207 ppb**, BERBAHAYA mulai **baseline + 359 ppb** (`TVOC_THRESHOLD_ABOVE_BASELINE_PPB` di `lib/sensor.ts`). Nilai ini pembulatan dari batas keputusan fuzzy firmware, yaitu **206,97** dan **359,48 ppb** (0,475 dan 0,825 mg/m³ dengan faktor 0,002295 mg/m³ per ppb). Selisihnya di bawah 1 ppb dan tidak terlihat di grafik. Kalau fungsi keanggotaan di `epen_config.h` berubah, samakan angkanya di sini. Server tidak menghitung status. Ambang ini hanya dipakai untuk garis referensi grafik.
@@ -480,7 +489,6 @@ Semua error memakai bentuk `{ "error": string, ... }`.
 | `400` | Validasi gagal: field wajib kosong, tipe salah, di luar rentang, atau enum tidak valid | lihat contoh di bawah |
 | `401` | Header `x-api-key` tidak ada atau salah | `{ "error": "Unauthorized" }` |
 | `404` | `mac_address` belum terdaftar atau alat nonaktif. MAC yang belum terdaftar muncul di **Kelola Alat → Alat baru terdeteksi**. | `{ "error": "MAC belum terdaftar atau alat tidak aktif", "mac_address": "24:6F:28:AB:CD:EF" }` |
-| `404` | `device_id` tidak terdaftar atau perangkat nonaktif | `{ "error": "Device tidak ditemukan atau tidak aktif", "device_id": "..." }` |
 | `500` | Kesalahan server atau database | `{ "error": "Internal server error" }` |
 
 Contoh `400` karena validasi gagal. Semua field yang salah dilaporkan sekaligus:
@@ -585,6 +593,7 @@ Data diurutkan dari `recorded_at` terbaru ke terlama, kecuali pada mode ekspor.
 `GET /api/sensor?format=xlsx&device_id=<uuid>&from=2026-10-16T00:00:00%2B07:00&to=2026-10-16T23:59:59%2B07:00`
 
 - `from` dan `to` berupa ISO 8601. `device_id` wajib. `format` selain `xlsx` ditolak dengan `400`.
+- Ekspor yang berhasil dicatat di `activity_logs` sebagai `logs.export` (target nama alat, `detail: { from, to, exported_rows }`). Ekspor yang ditolak (`400`/`401`/`404`) tidak dicatat.
 - Header respons:
   - `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
   - `Content-Disposition: attachment; filename="epen-<nama-alat>-<YYYYMMDD>-<YYYYMMDD>.xlsx"`, misalnya `epen-meja-1-20261021-20261021.xlsx`
@@ -632,10 +641,12 @@ Nilai `null` ditulis sebagai sel kosong. Karena berada di dalam tabel, sel itu t
 
 | Endpoint | Body | Respons |
 |---|---|---|
-| `POST /api/auth/login` | `{ "email": "...", "password": "..." }` | `200 { user: { id, email, full_name, role, must_change_password } }` dan cookie `epen_session`. Kalau `must_change_password` bernilai `true`, semua endpoint pengelola selain `POST /api/auth/password` membalas `403 { code: "must_change_password" }` sampai password diganti. `401` kalau email/password salah (pesannya sama untuk keduanya), `403` kalau password benar tapi akun nonaktif, `400` kalau body tidak lengkap, `429` saat rate limit. |
+| `POST /api/auth/login` | `{ "email": "...", "password": "..." }` | `200 { user: { id, email, full_name, must_change_password } }` dan cookie `epen_session`. Kalau `must_change_password` bernilai `true`, semua endpoint pengelola selain `POST /api/auth/password` membalas `403 { code: "must_change_password" }` sampai password diganti. `401` kalau email/password salah (pesannya sama untuk keduanya), `403` kalau password benar tapi akun nonaktif, `400` kalau body tidak lengkap, `429` saat rate limit. |
 | `POST /api/auth/logout` | — | `200 { success: true }`, cookie dihapus. |
-| `GET /api/auth/me` | — | `200 { user: {...}, idle_timeout_sec }` kalau login, atau `200 { user: null, idle_timeout_sec }` (termasuk akun nonaktif, sesi yang dicabut, atau sudah tidak aktif > 30 menit). Sekaligus ping aktivitas: memperbarui waktu aktivitas terakhir di cookie (paling sering sekali per menit). |
+| `GET /api/auth/me` | — | `200 { user: {...}, idle_timeout_sec, password_min, password_max, email_max, text_max }` kalau login, atau sama dengan `user: null` (termasuk akun nonaktif, sesi yang dicabut, atau sudah tidak aktif > 30 menit). Batas panjang input ikut dikirim tanpa sesi karena halaman login membutuhkan batas password untuk langkah ganti password (lihat *Batas panjang input* di bawah). Sekaligus ping aktivitas: memperbarui waktu aktivitas terakhir di cookie (paling sering sekali per menit). |
 | `POST /api/auth/password` | `{ "current_password": "...", "new_password": "..." }` | Wajib login; satu-satunya aksi yang boleh dengan password sementara. `200 { success: true }` dan cookie baru; sesi di perangkat lain berakhir dan tanda password sementara dihapus. `400` kalau password saat ini salah, password baru < 10 atau > 128 karakter, atau sama dengan yang lama. `429` kalau terlalu banyak salah (dihitung bersama login gagal). |
+
+**Batas panjang input** hanya ditulis di `INPUT_LIMITS` (`lib/validation.ts`): `password_min` 10, `password_max` 128, `email_max` 120, dan `text_max` 60 (nama akun, nama dan lokasi alat). Halaman tidak menulis angkanya. `auth.js` dan `login.html` meneruskan respons `GET /api/auth/me` ke `setLimits()` di `epen.js`, yang mengisi `minlength`/`maxlength` input bertanda `data-minlength`/`data-maxlength` dan keterangan `data-password-hint`. Kalau request itu gagal, form tetap bisa dipakai tanpa pengecekan di browser, dan validasi server tetap yang menentukan.
 
 ---
 
@@ -643,7 +654,7 @@ Nilai `null` ditulis sebagai sel kosong. Karena berada di dalam tabel, sel itu t
 
 | Endpoint | Body | Respons |
 |---|---|---|
-| `GET /api/admin/users` | — | `200 { users: [...], me, server_time }`. Setiap user: `id, email, full_name, role, is_active, last_login, created_at` (tanpa hash password). `me` adalah id akun yang sedang login. |
+| `GET /api/admin/users` | — | `200 { users: [...], me, server_time }`. Setiap user: `id, email, full_name, is_active, must_change_password, last_login, created_at` (tanpa hash password). `me` adalah id akun yang sedang login. |
 | `POST /api/admin/users` | `{ email, full_name }` | `201 { user, password }`. `password` acak dan hanya muncul di respons ini. `409` kalau email sudah punya akun. |
 | `PATCH /api/admin/users/:id` | Sebagian dari `{ full_name, is_active, reset_password: true }` | `200 { user }`, ditambah `password` kalau `reset_password`. Nonaktif dan reset mengakhiri semua sesi akun itu. `400` untuk menonaktifkan/mereset akun sendiri atau mengubah `email`, `404` kalau akun tidak ada, `409` kalau bentrok dengan perubahan bersamaan (coba lagi). |
 
@@ -651,7 +662,7 @@ Nilai `null` ditulis sebagai sel kosong. Karena berada di dalam tabel, sel itu t
 | `DELETE /api/admin/login-failures?ip=…` atau `?email=…` | — | Hapus semua catatan gagal IP/email itu: `200 { cleared }`. `400` kalau keduanya atau tidak satu pun diisi. |
 | `GET /api/admin/activity?before=<id>` | — | Riwayat aktivitas terbaru dulu, 30 per halaman: `200 { data: [{ id, actor_id, actor_email, actor_name, action, target, detail, created_at }], next_before }`. `next_before` dipakai sebagai `before` untuk halaman berikutnya (`null` kalau sudah habis). |
 
-Email dinormalisasi ke huruf kecil dan tidak bisa diubah setelah akun dibuat. Nama 1–60 karakter. Tidak ada endpoint hapus akun.
+Email dinormalisasi ke huruf kecil, maksimal 120 karakter, dan tidak bisa diubah setelah akun dibuat. Nama 1–60 karakter. Tidak ada endpoint hapus akun.
 
 ---
 
@@ -813,7 +824,7 @@ Endpoint ini dipanggil dari tombol **Filter diganti…** di panel Info Perangkat
 |---|---|
 | `400` | `id` bukan UUID, body bukan JSON valid, atau `installed_at` bukan tanggal / di masa depan |
 | `401` | Belum login atau sesi sudah berakhir |
-| `403` | Akun tidak punya role `pengelola` |
+| `403` | Akun masih memakai password sementara (`code: "must_change_password"`) |
 | `404` | Device tidak ditemukan atau tidak aktif |
 | `500` | Kesalahan server atau database |
 
@@ -833,7 +844,6 @@ Endpoint ini mengembalikan konfigurasi dari `lib/sensor.ts` supaya frontend tida
     "BERBAHAYA": { "label": "Berbahaya", "headline": "Kadar Asap Tinggi",      "emoji": "🔴", "color": "#EF4444", "text_light": "#DC2626", "description": "..." }
   },
   "tvoc_threshold_above_baseline_ppb": { "waspada": 207, "berbahaya": 359 },
-  "fan_duty_levels_percent": [0, 30, 50, 75, 100],
   "sensor_warmup_sec": 45,
   "outlet_dust": { "window": 30 },
   "dust_rise": { "window_min": 10, "idle_duty_max": 30 },
@@ -848,6 +858,6 @@ Endpoint ini mengembalikan konfigurasi dari `lib/sensor.ts` supaya frontend tida
 
 `dust_rise`: panjang jendela nilai diam (menit) dan batas duty kipas (%) yang dianggap diam, dari `DUST_RISE` di `lib/dust-core.ts`. Dipakai frontend untuk teks keterangan; perhitungannya tetap di server.
 
-`tvoc_threshold_above_baseline_ppb` dipakai untuk garis referensi grafik: garis digambar di `tvoc_baseline_ppb` + nilai ini, per alat. Kalau baseline belum ada (pemanasan), garis tidak digambar. Nilainya harus sama dengan fungsi keanggotaan fuzzy di firmware. Status yang tampil tetap berasal dari `air_status` yang dikirim ESP32.
+`tvoc_threshold_above_baseline_ppb` dipakai untuk garis referensi grafik: garis digambar di `tvoc_baseline_ppb` + nilai ini, per alat. Kalau baseline belum ada (pemanasan), garis tidak digambar. Nilainya harus sama dengan fungsi keanggotaan fuzzy di firmware. Setiap kali firmware berubah, samakan `TVOC_THRESHOLD_ABOVE_BASELINE_PPB` di `lib/sensor.ts` dengan `EPEN_FZ_X_A` dan `EPEN_FZ_X_C` di `epen_config.h`. Status yang tampil tetap berasal dari `air_status` yang dikirim ESP32.
 
-`fan_duty_levels_percent` adalah tingkat keluaran fuzzy Sugeno firmware, hanya sebagai referensi. `sensor_warmup_sec` dipakai untuk teks "Pemanasan sensor".
+`sensor_warmup_sec` dipakai untuk teks "Pemanasan sensor".

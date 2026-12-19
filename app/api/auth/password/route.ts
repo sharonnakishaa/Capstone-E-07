@@ -6,16 +6,12 @@ import { checkLoginLimit, clearLoginFailures, clientIp, recordLoginFailure } fro
 import { checkNewPassword } from '@/lib/validation'
 import { logActivity } from '@/lib/activity'
 
+// Jeda setiap password lama salah supaya tidak bisa ditebak berulang kali dengan cepat.
 const FAIL_DELAY_MS = 600
 
-/**
- * Ganti password akun sendiri. Password lama salah dihitung sebagai login gagal (rate limit yang sama),
- * supaya sesi yang tertinggal di komputer lab tidak bisa dipakai menebak password.
- * Berhasil → session_version naik: sesi di perangkat lain berakhir, sesi ini diberi cookie baru.
- */
+// Mengganti password akun sendiri setelah password lama dicocokkan.
 export async function POST(req: NextRequest) {
-  // Satu-satunya aksi yang boleh dengan password sementara
-  const actor = await requireUser(req, ['pengelola'], { allowPendingPassword: true })
+  const actor = await requireUser(req, { allowPendingPassword: true })
   if (actor instanceof NextResponse) return actor
 
   let body: unknown

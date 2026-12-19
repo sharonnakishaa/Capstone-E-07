@@ -2,19 +2,16 @@ import type { Prisma } from '@prisma/client'
 import { prisma } from './prisma'
 import type { SessionUser } from './auth'
 
-// Riwayat aksi pengelola, disimpan di database karena log runtime Vercel Hobby cepat hilang.
+// Daftar jenis aksi pengelola yang dicatat di riwayat aktivitas.
 export type ActivityAction =
   | 'user.create' | 'user.rename' | 'user.activate' | 'user.deactivate' | 'user.reset_password'
   | 'user.change_password'
   | 'device.create' | 'device.update' | 'device.activate' | 'device.deactivate' | 'device.delete'
   | 'device.ignore_mac' | 'device.filter_replaced'
-  | 'logs.delete'
+  | 'logs.delete' | 'logs.export'
   | 'login.unblock'
 
-/**
- * Catat satu aksi. Tidak pernah melempar error: aksinya sendiri sudah berhasil,
- * jadi gagal mencatat riwayat cukup ditulis ke log server, bukan membatalkan respons.
- */
+// Menyimpan satu aksi pengelola ke riwayat aktivitas tanpa menggagalkan aksinya kalau pencatatan gagal.
 export async function logActivity(
   actor: Pick<SessionUser, 'id' | 'email' | 'full_name'>,
   action: ActivityAction,

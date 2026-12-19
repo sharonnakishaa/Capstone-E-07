@@ -1,12 +1,7 @@
 import { prisma } from './prisma'
 import { SAMPLE_INTERVAL_SEC } from './sensor'
 
-/**
- * Perkiraan jam operasi filter: jumlah sampel saat kipas menyala sejak filter dipasang × interval kirim.
- * Sampel dihitung dari log mentah (masa retensi) ditambah ringkasan per jam (data yang sudah diringkas).
- * Jam ringkasan yang dimulai sebelum filter dipasang tidak dihitung, jadi hasilnya bisa kurang ≤ 1 jam.
- * Mengembalikan null kalau waktu pemasangan filter belum dicatat.
- */
+// Memperkirakan berapa jam kipas sudah menyala sejak filter terakhir dipasang.
 export async function filterRuntimeHours(deviceId: string, installedAt: Date | null): Promise<number | null> {
   if (!installedAt) return null
   const [rawSamples, hourly] = await Promise.all([

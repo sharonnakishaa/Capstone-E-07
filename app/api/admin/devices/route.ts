@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/lib/auth'
-import { parseDeviceInput } from '@/lib/validation'
+import { DEFAULT_INLET_CM, DEFAULT_LOCATION, parseDeviceInput } from '@/lib/validation'
 import { logActivity } from '@/lib/activity'
 
-const DEFAULT_LOCATION = 'Lab DTETI'
-const DEFAULT_INLET_CM = 5
+// Jumlah maksimum alat baru tak dikenal yang ditampilkan.
 const UNREGISTERED_LIMIT = 50
 
+// Bentuk data alat yang dikirim ke halaman kelola alat.
 interface DeviceRow {
   id: string
   device_name: string
@@ -19,14 +19,13 @@ interface DeviceRow {
   last_seen_at: Date | null
 }
 
-/** Semua alat (aktif & nonaktif) + MAC yang mengirim data tapi belum terdaftar. Khusus pengelola. */
+// Mengambil semua alat beserta daftar alat baru yang mengirim data tetapi belum didaftarkan.
 export async function GET(req: NextRequest) {
-  const user = await requireUser(req, ['pengelola'])
+  const user = await requireUser(req)
   if (user instanceof NextResponse) return user
 
   try {
     const [devices, unregistered] = await Promise.all([
-      // LATERAL + LIMIT 1 memakai index (device_id, recorded_at) untuk waktu data terakhir
       prisma.$queryRaw<DeviceRow[]>`
         SELECT d.id::text, d.device_name, d.location, d.mac_address, d.inlet_distance_cm, d.is_active,
                l.recorded_at AS last_seen_at
@@ -47,9 +46,9 @@ export async function GET(req: NextRequest) {
   }
 }
 
-/** Daftarkan alat baru berdasarkan MAC. MAC itu dihapus dari daftar "alat baru terdeteksi". */
+// Mendaftarkan alat baru berdasarkan alamat MAC-nya.
 export async function POST(req: NextRequest) {
-  const user = await requireUser(req, ['pengelola'])
+  const user = await requireUser(req)
   if (user instanceof NextResponse) return user
 
   let body: unknown
@@ -90,7 +89,6 @@ export async function POST(req: NextRequest) {
     await logActivity(user, 'device.create', device.device_name, { mac_address: mac, location: device.location })
     return NextResponse.json({ device }, { status: 201 })
   } catch (err) {
-    // Dua pengelola mendaftarkan MAC yang sama bersamaan
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
       return NextResponse.json({ error: `MAC ${mac} sudah terdaftar` }, { status: 409 })
     }

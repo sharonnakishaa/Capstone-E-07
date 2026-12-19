@@ -12,10 +12,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700;800&family=Playfair+Display+SC:wght@700;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/epen.css">
 <style>
+  /* Letak tombol kembali di bilah atas. */
   .nav-back{margin-left:auto}
 
+  /* Tata letak isi halaman, judul, dan dua kartu di bagian atas. */
   main{max-width:1280px;margin:0 auto;padding:32px 24px 56px;display:flex;flex-direction:column;gap:24px}
-  /* epen.css memberi display ke tombol/kartu, jadi atribut hidden perlu dipaksa */
   [hidden]{display:none!important}
   .page-head .h-title{font-size:30px}
   .page-sub{font-size:14px;color:var(--muted);margin-top:6px}
@@ -24,7 +25,7 @@
   .card-head{margin-bottom:16px}
   #passwordCard{scroll-margin-top:24px}
 
-  /* FORM */
+  /* Gaya formulir tambah akun dan ganti password. */
   .acc-form{display:grid;grid-template-columns:1fr;gap:14px}
   .field input{width:100%}
   .field .hint{font-size:12px;color:var(--muted-2)}
@@ -33,11 +34,12 @@
   .show-pw{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
   .show-pw input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
 
+  /* Kotak pesan berhasil atau gagal. */
   .msg{display:none;font-size:13.5px;padding:10px 12px;border-radius:8px;font-weight:600;line-height:1.45}
   .msg.err{display:block;background:var(--err-bg);border:2px solid var(--err-border);color:var(--err-text)}
   .msg.ok{display:block;background:var(--tint-aman);border:2px solid var(--ink-aman);color:var(--ink-aman)}
 
-  /* TABEL */
+  /* Gaya tabel daftar akun beserta penanda akun sendiri dan password sementara. */
   table{min-width:860px}
   td.name{font-family:var(--sans);font-weight:700;color:var(--text-strong)}
   td.email{font-family:var(--mono)}
@@ -49,7 +51,7 @@
   .me-note{font-size:12.5px;color:var(--muted)}
   .pw-pending{margin-top:4px;font-size:11.5px;font-weight:700;color:var(--ink-waspada)}
 
-  /* LOGIN GAGAL */
+  /* Gaya daftar login gagal per email dan per IP beserta status blokirnya. */
   .fail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
   .fail-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
   .fail-col-title{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
@@ -62,7 +64,7 @@
   .empty-box{padding:16px;border:2px dashed var(--border-soft);border-radius:10px;color:var(--muted);font-size:13.5px;line-height:1.5}
   #failMsg{margin-bottom:14px}
 
-  /* RIWAYAT AKTIVITAS */
+  /* Gaya daftar riwayat aktivitas pengelola. */
   .act-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
   .act-item{display:grid;grid-template-columns:150px 1fr;gap:4px 16px;padding:11px 0;border-bottom:1px solid var(--border-soft)}
   .act-item:last-child{border-bottom:0}
@@ -74,15 +76,16 @@
   .act-sub{font-size:12px;color:var(--muted-2);font-family:var(--mono)}
   .act-more{display:flex;justify-content:center;margin-top:14px}
 
-  /* MODAL PASSWORD */
+  /* Gaya kotak password acak di jendela password. */
   .pw-box{display:flex;align-items:center;gap:10px;padding:12px 14px;border:2px solid var(--line);border-radius:8px;background:var(--surface-2)}
   .pw-value{flex:1;font-family:var(--mono);font-size:18px;font-weight:700;color:var(--text-strong);letter-spacing:.04em;word-break:break-all;user-select:all}
   .modal .field input{width:100%}
 
-  /* TERKUNCI */
+  /* Tampilan ketika halaman terkunci karena belum login. */
   .locked{display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:560px}
   .locked p{margin:0;color:var(--muted)}
 
+  /* Penyesuaian tampilan untuk layar sedang dan layar sempit. */
   @media (max-width:900px){
     .top-grid,.fail-grid{grid-template-columns:1fr}
   }
@@ -94,10 +97,12 @@
     .act-item{grid-template-columns:1fr}
   }
 </style>
+<script src="/epen.js"></script>
 <script src="/auth.js"></script>
 </head>
 <body>
 
+<!-- Bilah atas berisi logo, tombol kembali, tombol akun, dan tombol tema. -->
 <header class="topbar">
   <a class="brand" href="/lab.html" aria-label="EPEN — Ringkasan Lab">
     <span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(45 12 12)"><rect x="9.5" y="0.5" width="5" height="9" rx="2"/><path d="M12 9.5v5.5"/><path d="M10.6 15h2.8L12 20.5z"/></g><path d="M2.5 21.5h6"/><path d="M3.5 12.5c-1.2-1.4 1.2-2.6 0-4M7 9c-1.2-1.4 1.2-2.6 0-4"/></svg></span>
@@ -114,6 +119,7 @@
   <button class="theme-toggle" id="themeToggle" aria-label="Toggle tema"></button>
 </header>
 
+<!-- Tampilan pengganti yang meminta pengunjung login lebih dulu. -->
 <main id="lockedView" hidden>
   <section class="card locked">
     <span class="tag">Khusus Pengelola Lab</span>
@@ -123,7 +129,9 @@
   </section>
 </main>
 
+<!-- Isi halaman kelola akun yang hanya tampil untuk pengelola yang login. -->
 <main id="mainView" hidden>
+  <!-- Judul halaman beserta tab menuju halaman kelola alat. -->
   <div class="page-head">
     <div class="h-title">Kelola Akun</div>
     <p class="page-sub">Semua Pengelola Lab bisa membuat akun, mereset password, dan menonaktifkan akun pengelola lain. Akun tidak dihapus, hanya dinonaktifkan, supaya riwayat alat dan penggantian filter yang dicatatnya tetap utuh.</p>
@@ -133,9 +141,11 @@
     </nav>
   </div>
 
+  <!-- Tempat pesan berhasil atau gagal untuk seluruh halaman. -->
   <div class="msg" id="pageMsg" role="status"></div>
 
   <div class="top-grid">
+    <!-- Kartu formulir untuk membuat akun pengelola baru. -->
     <section class="card">
       <div class="card-head">
         <div class="h-title">Tambah akun</div>
@@ -144,11 +154,11 @@
       <form class="acc-form" id="addForm" novalidate>
         <div class="field">
           <label for="fEmail">Email</label>
-          <input id="fEmail" type="email" autocomplete="off" spellcheck="false" placeholder="aslab@ugm.ac.id" maxlength="120" required>
+          <input id="fEmail" type="email" autocomplete="off" spellcheck="false" placeholder="aslab@ugm.ac.id" data-maxlength="email" required>
         </div>
         <div class="field">
           <label for="fName">Nama lengkap</label>
-          <input id="fName" autocomplete="off" placeholder="Nama Aslab" maxlength="60" required>
+          <input id="fName" autocomplete="off" placeholder="Nama Aslab" data-maxlength="text" required>
         </div>
         <div class="msg" id="addMsg" role="status"></div>
         <div class="form-actions">
@@ -157,13 +167,14 @@
       </form>
     </section>
 
+    <!-- Kartu formulir untuk mengganti password akun sendiri. -->
     <section class="card" id="passwordCard">
       <div class="card-head">
         <div class="h-title">Ganti password Anda</div>
         <div class="chart-sub" id="pwSub">Setelah diganti, sesi di perangkat lain otomatis keluar.</div>
       </div>
       <form class="acc-form" id="pwForm" novalidate>
-        <!-- Field username tersembunyi supaya password manager tahu akun mana yang diganti -->
+        <!-- Kotak email tersembunyi supaya pengelola password di browser tahu akun mana yang diganti. -->
         <input type="email" id="pwUser" autocomplete="username" hidden>
         <div class="field">
           <label for="pwCurrent">Password saat ini</label>
@@ -171,12 +182,12 @@
         </div>
         <div class="field">
           <label for="pwNew">Password baru</label>
-          <input id="pwNew" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
-          <span class="hint">Minimal 10 karakter.</span>
+          <input id="pwNew" type="password" autocomplete="new-password" data-minlength="password" data-maxlength="password" required>
+          <span class="hint" data-password-hint></span>
         </div>
         <div class="field">
           <label for="pwConfirm">Ulangi password baru</label>
-          <input id="pwConfirm" type="password" autocomplete="new-password" maxlength="128" required>
+          <input id="pwConfirm" type="password" autocomplete="new-password" data-maxlength="password" required>
         </div>
         <label class="show-pw"><input type="checkbox" id="pwShow"> Tampilkan password</label>
         <div class="msg" id="pwMsg" role="status"></div>
@@ -187,6 +198,7 @@
     </section>
   </div>
 
+  <!-- Kartu tabel semua akun pengelola. -->
   <section class="card">
     <div class="card-head">
       <div class="h-title">Daftar akun</div>
@@ -211,11 +223,12 @@
     </div>
   </section>
 
+  <!-- Kartu daftar login gagal dan tombol buka blokir. -->
   <section class="card">
     <div class="card-head fail-head">
       <div>
         <div class="h-title">Login gagal &amp; blokir</div>
-        <div class="chart-sub" id="failSub">Percobaan masuk yang gagal dalam 15 menit terakhir. Diperbarui otomatis.</div>
+        <div class="chart-sub" id="failSub">Percobaan masuk yang gagal. Diperbarui otomatis.</div>
       </div>
       <button type="button" class="btn-ghost btn-sm" id="failRefresh">Muat ulang</button>
     </div>
@@ -232,6 +245,7 @@
     </div>
   </section>
 
+  <!-- Kartu riwayat aktivitas pengelola. -->
   <section class="card">
     <div class="card-head fail-head">
       <div>
@@ -245,19 +259,7 @@
   </section>
 </main>
 
-<dialog class="modal" id="confirmModal" aria-labelledby="confirmTitle" aria-describedby="confirmText">
-  <form method="dialog">
-    <div class="modal-body">
-      <h2 class="modal-title" id="confirmTitle">Konfirmasi</h2>
-      <p class="modal-text" id="confirmText"></p>
-    </div>
-    <div class="modal-actions">
-      <button value="cancel" class="btn-ghost" id="confirmCancel">Batal</button>
-      <button value="ok" class="btn" id="confirmOk">OK</button>
-    </div>
-  </form>
-</dialog>
-
+<!-- Jendela untuk mengubah nama akun. -->
 <dialog class="modal" id="renameModal" aria-labelledby="renameTitle">
   <form method="dialog" id="renameForm">
     <div class="modal-body">
@@ -265,7 +267,7 @@
       <p class="modal-text" id="renameText"></p>
       <div class="field">
         <label for="renameInput">Nama lengkap</label>
-        <input id="renameInput" autocomplete="off" maxlength="60" required>
+        <input id="renameInput" autocomplete="off" data-maxlength="text" required>
       </div>
     </div>
     <div class="modal-actions">
@@ -275,6 +277,7 @@
   </form>
 </dialog>
 
+<!-- Jendela yang menampilkan password acak satu kali. -->
 <dialog class="modal" id="pwModal" aria-labelledby="pwModalTitle" aria-describedby="pwModalText">
   <form method="dialog">
     <div class="modal-body">
@@ -293,54 +296,10 @@
 </dialog>
 
 <script>
-/* THEME */
-(function(){
-  const root=document.documentElement,btn=document.getElementById('themeToggle');
-  const MOON=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg>`;
-  const SUN=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
-  function apply(t){root.dataset.theme=t;btn.innerHTML=t==='light'?MOON:SUN;try{localStorage.setItem('epen-theme',t)}catch(e){}}
-  btn.addEventListener('click',()=>apply(root.dataset.theme==='light'?'dark':'light'));
-  const saved=(()=>{try{return localStorage.getItem('epen-theme')}catch(e){return null}})();
-  apply(saved==='dark'?'dark':'light');
-})();
+// Menulis waktu login terakhir, atau keterangan belum pernah login.
+const fmtLogin=iso=>iso?fmtDateTime(iso):'Belum pernah';
 
-/* HELPERS */
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const PASSWORD_MIN=10;
-function fmtDate(iso){return iso?new Date(iso).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false,day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' WIB':'Belum pernah';}
-function showMsg(id,text,kind){const el=$(id);el.textContent=text;el.className='msg'+(kind?' '+kind:'');}
-let flashTimer;
-function flash(text){showMsg('pageMsg',text,'ok');clearTimeout(flashTimer);flashTimer=setTimeout(()=>showMsg('pageMsg','',null),8000);}
-
-/** fetch JSON ke API; sesi berakhir (401) → tampilkan halaman terkunci. */
-async function api(path,opts={}){
-  const res=await fetch(path,{...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});
-  const json=await res.json().catch(()=>null);
-  if(res.status===401){showLocked();throw new Error(json?.error??'Silakan masuk terlebih dahulu');}
-  if(!res.ok){
-    const detail=json?.details?.map(d=>`${d.field}: ${d.message}`).join('; ');
-    throw new Error(detail?`${json.error} — ${detail}`:json?.error??`Gagal (HTTP ${res.status})`);
-  }
-  return json;
-}
-
-/** Modal konfirmasi (sama dengan Kelola Alat). Fokus awal di Batal supaya Enter tidak langsung menjalankan aksi. */
-function confirmDialog({title,html,confirmText='OK',danger=false}){
-  const dlg=$('confirmModal'), ok=$('confirmOk');
-  $('confirmTitle').textContent=title;
-  $('confirmText').innerHTML=html;
-  ok.textContent=confirmText;
-  ok.className='btn'+(danger?' btn-danger':'');
-  dlg.returnValue='';
-  dlg.showModal();
-  $('confirmCancel').focus();
-  return new Promise(resolve=>{
-    dlg.addEventListener('close',()=>resolve(dlg.returnValue==='ok'),{once:true});
-  });
-}
-
-/** Modal ubah nama → nama baru, atau null kalau batal. */
+// Membuka jendela ubah nama lalu mengembalikan nama baru, atau null kalau dibatalkan.
 function renameDialog(u){
   const dlg=$('renameModal'), input=$('renameInput');
   $('renameText').innerHTML=`Akun <strong>${esc(u.email)}</strong>.`;
@@ -356,14 +315,14 @@ function renameDialog(u){
   });
 }
 
-// Enter di kolom nama = Simpan (tanpa ini, submit implisit memakai tombol pertama, yaitu Batal)
+// Menekan Enter di kolom nama langsung menyimpan, bukan membatalkan.
 $('renameInput').addEventListener('keydown',e=>{
   if(e.key!=='Enter') return;
   e.preventDefault();
   if($('renameInput').value.trim()) $('renameModal').close('ok');
 });
 
-/** Tampilkan password acak dari server (sekali saja). */
+// Menampilkan password acak dari server dalam jendela khusus.
 function showPassword(title,html,password){
   $('pwModalTitle').textContent=title;
   $('pwModalText').innerHTML=html;
@@ -372,25 +331,23 @@ function showPassword(title,html,password){
   $('pwModal').showModal();
   $('pwCopy').focus();
 }
+// Menyalin password ke clipboard, atau memilih teksnya kalau clipboard tidak bisa dipakai.
 $('pwCopy').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText($('pwModalValue').textContent);$('pwCopy').textContent='Tersalin ✓';}
   catch(e){
-    // Clipboard ditolak (mis. bukan HTTPS): pilih teksnya supaya bisa disalin manual
     getSelection().selectAllChildren($('pwModalValue'));$('pwCopy').textContent='Tekan Ctrl+C';
   }
 });
-// Password tidak dibiarkan tertinggal di DOM setelah modal ditutup
+// Menghapus password dari halaman setelah jendelanya ditutup.
 $('pwModal').addEventListener('close',()=>{$('pwModalValue').textContent='';});
 
-// Klik di luar kotak modal (area latar) = batal; modal password harus ditutup lewat tombolnya
-for(const id of ['confirmModal','renameModal']){
-  $(id).addEventListener('click',e=>{ if(e.target===e.currentTarget) e.currentTarget.close('cancel'); });
-}
+// Menutup jendela ubah nama saat area di luarnya diklik.
+closeOnBackdrop($('renameModal'));
 
-/* STATE */
+// Daftar akun yang sedang ditampilkan dan ID akun sendiri.
 let users=[], meId=null;
 
-/* RENDER */
+// Menampilkan tabel semua akun.
 function renderUsers(){
   const active=users.filter(u=>u.is_active).length;
   $('tableSub').textContent=`${users.length} akun · ${active} aktif, ${users.length-active} nonaktif. Akun nonaktif tidak bisa masuk, dan sesinya langsung berakhir.`;
@@ -406,20 +363,20 @@ function renderUsers(){
       <td class="name">${esc(u.full_name)}${me?'<span class="me-tag">Anda</span>':''}</td>
       <td class="email">${esc(u.email)}</td>
       <td>${u.is_active?'<span class="badge aman"><span class="dot-s"></span>Aktif</span>':'<span class="badge off"><span class="dot-s"></span>Nonaktif</span>'}${u.is_active&&u.must_change_password?'<div class="pw-pending" title="Belum mengganti password acak dari Pengelola Lab">Password sementara</div>':''}</td>
-      <td>${esc(fmtDate(u.last_login))}</td>
-      <td>${esc(fmtDate(u.created_at))}</td>
+      <td>${esc(fmtLogin(u.last_login))}</td>
+      <td>${esc(fmtDateTime(u.created_at))}</td>
       <td class="actions">${actions}</td>
     </tr>`;
   }).join(''):'<tr><td colspan="6" class="empty-row">Belum ada akun</td></tr>';
 }
 
-/* LOAD */
+// Mengambil daftar akun dari server lalu menampilkannya.
 async function loadUsers(){
   try{
     const json=await api('/api/admin/users');
     users=json.users; meId=json.me;
     renderUsers();
-    loadActivity(); // aksi akun barusan langsung terlihat di riwayat
+    loadActivity();
   }catch(e){
     console.error('[admin/users]',e);
     if(!$('lockedView').hidden) return;
@@ -427,7 +384,7 @@ async function loadUsers(){
   }
 }
 
-/* TAMBAH AKUN */
+// Membuat akun baru lalu menampilkan password acaknya.
 $('addForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const body={email:$('fEmail').value.trim(),full_name:$('fName').value.trim()};
@@ -449,15 +406,17 @@ $('addForm').addEventListener('submit',async e=>{
   }
 });
 
-/* GANTI PASSWORD SENDIRI */
+// Menampilkan atau menyembunyikan isi kotak password.
 $('pwShow').addEventListener('change',e=>{
   for(const id of ['pwCurrent','pwNew','pwConfirm']) $(id).type=e.target.checked?'text':'password';
 });
+// Mengganti password akun sendiri.
 $('pwForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const current=$('pwCurrent').value, next=$('pwNew').value, confirm=$('pwConfirm').value;
   if(!current||!next) return showMsg('pwMsg','Isi password saat ini dan password baru.','err');
-  if(next.length<PASSWORD_MIN) return showMsg('pwMsg',`Password baru minimal ${PASSWORD_MIN} karakter.`,'err');
+  const pwErr=passwordError(next);
+  if(pwErr) return showMsg('pwMsg',pwErr,'err');
   if(next!==confirm) return showMsg('pwMsg','Ulangan password baru tidak sama.','err');
   if(next===current) return showMsg('pwMsg','Password baru harus berbeda dari password saat ini.','err');
 
@@ -477,7 +436,7 @@ $('pwForm').addEventListener('submit',async e=>{
   }
 });
 
-/* AKSI DI DAFTAR */
+// Menjalankan aksi dari tombol di daftar akun, seperti ubah nama, aktifkan atau nonaktifkan, dan reset password.
 document.addEventListener('click',async e=>{
   if(e.target.closest('[data-goto-password]')){
     e.preventDefault();
@@ -540,15 +499,11 @@ document.addEventListener('click',async e=>{
   }
 });
 
-/* LOGIN GAGAL & BLOKIR */
+// Jeda pembaruan daftar login gagal dan format jamnya.
 const FAIL_REFRESH_MS=15000;
-function fmtAge(ms){
-  const s=Math.max(0,Math.round(ms/1000));
-  if(s<60) return `${s} detik lalu`;
-  return `${Math.floor(s/60)} menit lalu`;
-}
-function fmtClock(iso){return new Date(iso).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false,hour:'2-digit',minute:'2-digit'})+' WIB';}
+const fmtClock=iso=>fmtWib(iso,{hour:'2-digit',minute:'2-digit'})+' WIB';
 
+// Menampilkan daftar login gagal untuk email atau IP.
 function renderFailList(id,items,kind,ctx){
   const box=$(id);
   if(!items.length){
@@ -571,6 +526,7 @@ function renderFailList(id,items,kind,ctx){
   }).join('');
 }
 
+// Mengambil daftar login gagal dari server tanpa menumpuk permintaan.
 let failLoading=false;
 async function loadFailures(){
   if(failLoading) return;
@@ -579,7 +535,7 @@ async function loadFailures(){
     const json=await api('/api/admin/login-failures');
     const blocked=[...json.emails,...json.ips].filter(f=>f.blocked).length;
     $('failSub').textContent=`Percobaan masuk yang gagal dalam ${json.window_min} menit terakhir. `+
-      (blocked?`${blocked} sedang terkunci. `:'')+'Diperbarui otomatis; kunci juga terbuka sendiri setelah 15 menit.';
+      (blocked?`${blocked} sedang terkunci. `:'')+`Diperbarui otomatis; kunci juga terbuka sendiri setelah ${json.window_min} menit.`;
     renderFailList('failEmails',json.emails,'email',json);
     renderFailList('failIps',json.ips,'ip',json);
   }catch(e){
@@ -590,7 +546,9 @@ async function loadFailures(){
   }
 }
 
+// Memuat ulang daftar login gagal saat tombolnya diklik.
 $('failRefresh').addEventListener('click',()=>{showMsg('failMsg','',null);loadFailures();});
+// Membuka blokir satu email atau IP saat tombol buka blokir diklik.
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button[data-unblock-ip],button[data-unblock-email]');
   if(!t) return;
@@ -604,12 +562,18 @@ document.addEventListener('click',async e=>{
   }catch(err){showMsg('failMsg',err.message,'err');t.disabled=false;}
 });
 
-/* RIWAYAT AKTIVITAS */
-const fmtDay=iso=>new Date(iso).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',day:'2-digit',month:'short',year:'numeric'});
+// Pembantu untuk menulis tanggal, angka, dan nama isian alat di riwayat aktivitas.
+const fmtDay=iso=>fmtWib(iso,{day:'2-digit',month:'short',year:'numeric'});
 const num=v=>Number(v??0).toLocaleString('id-ID');
 const DEVICE_FIELDS={device_name:'nama',location:'lokasi',mac_address:'MAC',inlet_distance_cm:'jarak inlet'};
+// Menulis rentang tanggal aksi hapus atau ekspor data, cukup satu tanggal kalau hanya sehari.
+function rangeText(d){
+  const from=d.from?fmtDay(d.from):null, to=d.to?fmtDay(d.to):null;
+  if(from&&to) return from===to?from:`${from} – ${to}`;
+  return from?`sejak ${from}`:to?`sampai ${to}`:'seluruh data';
+}
 
-/** Kalimat untuk satu aktivitas → { verb, rest, sub, danger }. Target ditulis tebal. */
+// Mengubah satu catatan aktivitas menjadi kalimat yang mudah dibaca.
 function describe(a){
   const t=`<strong>${esc(a.target??'—')}</strong>`, d=a.detail||{};
   switch(a.action){
@@ -625,16 +589,15 @@ function describe(a){
     case 'device.deactivate':    return {verb:'menonaktifkan alat',rest:t,danger:true};
     case 'device.delete':        return {verb:'menghapus permanen alat',rest:`${t} beserta ${num(d.deleted_logs)} baris log`,sub:d.mac_address,danger:true};
     case 'device.ignore_mac':    return {verb:'mengabaikan MAC',rest:t};
-    case 'device.filter_replaced': return {verb:'mencatat penggantian filter',rest:t,sub:d.installed_at?`dipasang ${fmtDate(d.installed_at)}`:''};
-    case 'logs.delete': {
-      const range=d.from&&d.to?`${fmtDay(d.from)} – ${fmtDay(d.to)}`:d.from?`sejak ${fmtDay(d.from)}`:d.to?`sampai ${fmtDay(d.to)}`:'seluruh data';
-      return {verb:'menghapus data',rest:`${num(d.deleted_logs)} baris log ${t}`,sub:`rentang: ${range}${d.deleted_hourly?` · ${num(d.deleted_hourly)} ringkasan per jam`:''}`,danger:true};
-    }
+    case 'device.filter_replaced': return {verb:'mencatat penggantian filter',rest:t,sub:d.installed_at?`dipasang ${fmtDateTime(d.installed_at)}`:''};
+    case 'logs.delete':          return {verb:'menghapus data',rest:`${num(d.deleted_logs)} baris log ${t}`,sub:`rentang: ${rangeText(d)}${d.deleted_hourly?` · ${num(d.deleted_hourly)} ringkasan per jam`:''}`,danger:true};
+    case 'logs.export':          return {verb:'mengekspor data',rest:`${num(d.exported_rows)} baris log ${t} ke Excel`,sub:`rentang: ${rangeText(d)}`};
     case 'login.unblock':        return {verb:'membuka blokir login',rest:`${d.kind==='ip'?'IP':'email'} ${t}`};
     default:                     return {verb:esc(a.action),rest:t};
   }
 }
 
+// Mengambil riwayat aktivitas dari server, termasuk halaman berikutnya saat tombol muat lebih banyak diklik.
 let actBefore=null;
 async function loadActivity(more=false){
   const btn=$('actMore');
@@ -645,7 +608,7 @@ async function loadActivity(more=false){
     const html=json.data.map(a=>{
       const x=describe(a);
       return `<li class="act-item${x.danger?' danger':''}">
-        <div class="act-time">${esc(fmtDate(a.created_at))}</div>
+        <div class="act-time">${esc(fmtDateTime(a.created_at))}</div>
         <div>
           <div class="act-text"><span class="who" title="${esc(a.actor_email)}">${esc(a.actor_name)}</span> <span class="verb">${x.verb}</span> ${x.rest}</div>
           ${x.sub?`<div class="act-sub">${esc(x.sub)}</div>`:''}
@@ -663,21 +626,26 @@ async function loadActivity(more=false){
     btn.disabled=false;
   }
 }
+// Menghubungkan tombol muat lebih banyak dan muat ulang riwayat aktivitas.
 $('actMore').addEventListener('click',()=>loadActivity(true));
 $('actRefresh').addEventListener('click',()=>loadActivity());
 
+// Menggulir ke kartu ganti password dan menaruh kursor di kotak password.
 function focusPasswordCard(){
   $('passwordCard').scrollIntoView({behavior:'smooth',block:'start'});
   $('pwCurrent').focus({preventScroll:true});
 }
 
-/* AKSES */
+// Menampilkan halaman terkunci yang meminta pengunjung login.
 function showLocked(){
   $('lockedLogin').href=EpenAuth.loginUrl();
   $('mainView').hidden=true;
   $('lockedView').hidden=false;
 }
+// Menampilkan halaman terkunci kalau sesi berakhir di tengah jalan.
+api.onUnauthorized=showLocked;
 
+// Menampilkan tombol akun lalu memuat semua data kalau pengelola sudah login.
 EpenAuth.renderWidget($('authWidget'));
 EpenAuth.ready.then(u=>{
   if(!u) return showLocked();
@@ -687,7 +655,6 @@ EpenAuth.ready.then(u=>{
   loadUsers();
   loadFailures();
   setInterval(()=>{ if(!document.hidden&&$('lockedView').hidden) loadFailures(); },FAIL_REFRESH_MS);
-  // Dibuka dari nama di topbar (/accounts.html#password), juga saat sudah di halaman ini
   if(location.hash==='#password') requestAnimationFrame(focusPasswordCard);
   addEventListener('hashchange',()=>{ if(location.hash==='#password') focusPasswordCard(); });
 });

@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700;800&family=Playfair+Display+SC:wght@700;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/epen.css">
 <style>
-  /* TOPBAR — pemilih perangkat */
+  /* Pemilih alat di bilah atas beserta titik penanda koneksi. */
   .device-pill{margin-left:auto;margin-right:auto;display:inline-flex;align-items:center;gap:10px;height:42px;background:var(--surface);border:2px solid var(--line);border-radius:10px;box-shadow:var(--sh-sm);padding:0 14px 0 12px;min-width:0}
   .device-pill:focus-within{outline:2px solid var(--accent);outline-offset:2px}
   .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;background:#22C55E;box-shadow:0 0 0 0 rgba(34,197,94,.55);animation:pulse 1.8s ease-out infinite}
@@ -26,9 +26,10 @@
   .device-state.off{color:var(--ink-bahaya)}
   .device-state.wait{color:var(--muted)}
 
+  /* Lebar dan jarak isi halaman. */
   main{max-width:1280px;margin:0 auto;padding:32px 24px 56px;display:flex;flex-direction:column;gap:26px}
 
-  /* HERO STATUS — warna latar & teks mengikuti status */
+  /* Spanduk status besar yang warnanya mengikuti status kualitas udara. */
   .alert{--st-tint:var(--tint-off);--st-ink:var(--ink-off);background:var(--st-tint);border:2px solid var(--line);border-radius:14px;box-shadow:var(--sh-lg);padding:24px 26px;display:flex;align-items:center;gap:22px;transition:background .3s}
   .alert[data-status="AMAN"]{--st-tint:var(--tint-aman);--st-ink:var(--ink-aman)}
   .alert[data-status="WASPADA"]{--st-tint:var(--tint-waspada);--st-ink:var(--ink-waspada)}
@@ -45,7 +46,7 @@
   .alert-time{font-family:var(--mono);font-size:26px;font-weight:700;line-height:1.15}
   .alert-interval{font-size:12px;font-weight:600}
 
-  /* METRIK */
+  /* Kartu angka sensor beserta batang skala dan persentase perubahannya. */
   .metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
   .metric-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
   .metric-label-wrap{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -69,7 +70,7 @@
   .trend.down{color:var(--ink-bahaya);background:var(--tint-bahaya)}
   .trend.flat{color:var(--muted);background:var(--surface-2)}
 
-  /* GRAFIK */
+  /* Gaya grafik tren, keterangan warna, dan kotak info saat grafik disentuh. */
   .chart-row{display:grid;grid-template-columns:2fr 1fr;gap:22px}
   .chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
   .legend{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
@@ -90,7 +91,7 @@
   .chart-tip .tip-key{display:inline-flex;align-items:center;gap:6px}
   .chart-tip .tip-key i{display:inline-block;width:10px;border-radius:1px;background:var(--series)}
 
-  /* STATISTIK */
+  /* Gaya daftar statistik di samping grafik. */
   .stats-sub{margin-bottom:6px}
   .stat-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1.5px dashed var(--border-soft);gap:12px}
   .stat-row:last-child{border-bottom:0;padding-bottom:0}
@@ -99,7 +100,7 @@
   .stat-value{font-family:var(--mono);font-size:21px;font-weight:700;letter-spacing:-.01em;line-height:1;color:var(--text-strong)}
   .stat-value small{font-size:12px;font-weight:500;color:var(--muted-2);margin-left:4px}
 
-  /* INFO PERANGKAT */
+  /* Gaya kartu info perangkat, formulir penggantian filter, dan panduan penggunaan. */
   .info-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
   .info-item{background:var(--surface-2);border:1.5px solid var(--border-soft);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px;min-width:0}
   .info-label{font-size:11px;color:var(--muted);font-weight:800;letter-spacing:.12em;text-transform:uppercase}
@@ -126,12 +127,12 @@
   .guide ol li::marker{color:var(--accent);font-weight:800}
   .guide strong{color:var(--text-strong)}
 
-  /* LOG TERAKHIR */
+  /* Gaya judul dan tabel log terakhir. */
   .log-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:16px}
   table{min-width:860px}
   td.idx{width:48px}
 
-  /* RESPONSIF */
+  /* Penyesuaian tampilan untuk layar sedang, sempit, dan sangat sempit. */
   @media (max-width:1100px){
     .metric-grid{grid-template-columns:repeat(2,1fr)}
     .chart-row{grid-template-columns:1fr}
@@ -163,13 +164,16 @@
   @media (max-width:420px){
     .info-grid{grid-template-columns:1fr}
   }
+  /* Gaya tautan teks kecil. */
   .text-link{display:inline-block;margin-top:6px;font-size:13px;font-weight:800;color:var(--accent);text-decoration:none}
   .text-link:hover{text-decoration:underline;text-underline-offset:3px}
 </style>
+<script src="/epen.js"></script>
 <script src="/auth.js"></script>
 </head>
 <body>
 
+<!-- Bilah atas berisi logo, pemilih alat, tautan ke halaman lain, tombol akun, dan tombol tema. -->
 <header class="topbar">
   <a class="brand" href="/lab.html" aria-label="EPEN — Ringkasan Lab">
     <span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(45 12 12)"><rect x="9.5" y="0.5" width="5" height="9" rx="2"/><path d="M12 9.5v5.5"/><path d="M10.6 15h2.8L12 20.5z"/></g><path d="M2.5 21.5h6"/><path d="M3.5 12.5c-1.2-1.4 1.2-2.6 0-4M7 9c-1.2-1.4 1.2-2.6 0-4"/></svg></span>
@@ -198,6 +202,7 @@
 
 <main>
 
+  <!-- Spanduk status kualitas udara saat ini beserta waktu data terakhir. -->
   <section class="alert" id="alertBanner" data-status="OFFLINE" aria-live="polite">
     <div class="alert-icon" id="alertIcon" aria-hidden="true"></div>
     <div class="alert-body">
@@ -212,6 +217,7 @@
     </div>
   </section>
 
+  <!-- Empat kartu angka, yaitu TVOC, debu outlet, suhu, dan kelembapan. -->
   <section class="metric-grid">
     <article class="card">
       <div class="metric-head">
@@ -240,7 +246,7 @@
           <span class="metric-label">Kenaikan Debu Outlet</span>
           <span class="metric-sub">GP2Y · perkiraan di atas nilai diam</span>
         </div>
-        <div class="metric-icon slate" aria-hidden="true">
+        <div class="metric-icon" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="8" r="1.5"/><circle cx="12" cy="5" r="1.5"/><circle cx="18" cy="9" r="1.5"/><circle cx="8" cy="15" r="1.5"/><circle cx="15" cy="14" r="1.5"/><circle cx="11" cy="20" r="1.5"/><circle cx="19" cy="19" r="1.5"/></svg>
         </div>
       </div>
@@ -261,7 +267,7 @@
           <span class="metric-label">Suhu</span>
           <span class="metric-sub">SHT31 Sensor</span>
         </div>
-        <div class="metric-icon amber" aria-hidden="true">
+        <div class="metric-icon" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0Z"/></svg>
         </div>
       </div>
@@ -280,7 +286,7 @@
           <span class="metric-label">Kelembapan Relatif</span>
           <span class="metric-sub">SHT31 Sensor</span>
         </div>
-        <div class="metric-icon blue" aria-hidden="true">
+        <div class="metric-icon" aria-hidden="true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 7 6 11a6 6 0 1 1-12 0c0-4 6-11 6-11Z"/></svg>
         </div>
       </div>
@@ -294,6 +300,7 @@
     </article>
   </section>
 
+  <!-- Grafik tren TVOC dan statistik data terakhir. -->
   <section class="chart-row">
     <article class="card chart-card">
       <div class="chart-head">
@@ -312,11 +319,11 @@
       <div class="stats-sub" id="statsSub">—</div>
       <div class="stat-row">
         <div class="stat-left"><span class="stat-label">TVOC Tertinggi</span><span class="stat-value" id="tvocMax">—</span></div>
-        <div class="metric-icon red"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+        <div class="metric-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
       </div>
       <div class="stat-row">
         <div class="stat-left"><span class="stat-label">TVOC Terendah</span><span class="stat-value" id="tvocMin">—</span></div>
-        <div class="metric-icon emerald"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg></div>
+        <div class="metric-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></svg></div>
       </div>
       <div class="stat-row">
         <div class="stat-left"><span class="stat-label">Rata-rata TVOC</span><span class="stat-value" id="tvocAvg">—</span></div>
@@ -324,19 +331,20 @@
       </div>
       <div class="stat-row">
         <div class="stat-left"><span class="stat-label">Baseline TVOC</span><span class="stat-value" id="baselineValue">—</span></div>
-        <div class="metric-icon violet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="16" x2="22" y2="16"/><polyline points="2 10 7 6 12 11 17 5 22 9"/></svg></div>
+        <div class="metric-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="16" x2="22" y2="16"/><polyline points="2 10 7 6 12 11 17 5 22 9"/></svg></div>
       </div>
       <div class="stat-row">
         <div class="stat-left"><span class="stat-label">Duty Cycle Kipas</span><span class="stat-value" id="fanDuty">—</span></div>
-        <div class="metric-icon violet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg></div>
+        <div class="metric-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg></div>
       </div>
       <div class="stat-row">
         <div class="stat-left"><span class="stat-label">Putaran Kipas</span><span class="stat-value" id="fanRpm">—</span></div>
-        <div class="metric-icon violet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-7s3 4-1 7"/><path d="M14 12c4 0 7 1 7 4s-4 3-7-1"/><path d="M12 14c0 4-1 7-4 7s-3-4 1-7"/><path d="M10 12c-4 0-7-1-7-4s4-3 7 1"/></svg></div>
+        <div class="metric-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-7s3 4-1 7"/><path d="M14 12c4 0 7 1 7 4s-4 3-7-1"/><path d="M12 14c0 4-1 7-4 7s-3-4 1-7"/><path d="M10 12c-4 0-7-1-7-4s4-3 7 1"/></svg></div>
       </div>
     </article>
   </section>
 
+  <!-- Kartu info perangkat beserta pencatatan penggantian filter. -->
   <section class="card">
     <div class="log-head">
       <div>
@@ -367,6 +375,7 @@
         <span class="info-note" id="infoLastSeenAt">—</span>
       </div>
     </div>
+    <!-- Formulir untuk mencatat waktu penggantian filter. -->
     <form class="filter-form" id="filterForm" hidden>
       <div class="ff-text">
         <span class="ff-title">Catat penggantian filter</span>
@@ -382,7 +391,9 @@
       </div>
       <div class="ff-msg" id="filterMsg" role="status"></div>
     </form>
+    <!-- Pesan singkat setelah penggantian filter berhasil dicatat. -->
     <div class="filter-flash" id="filterFlash" role="status" hidden></div>
+    <!-- Panduan singkat cara memakai alat. -->
     <div class="info-bottom">
       <div class="guide">
         <div class="guide-title">Panduan Penggunaan</div>
@@ -395,6 +406,7 @@
     </div>
   </section>
 
+  <!-- Kartu tabel lima data terbaru dari sensor. -->
   <section class="card">
     <div class="log-head">
       <div>
@@ -428,49 +440,26 @@
 </main>
 
 <script>
-/* THEME TOGGLE */
-(function(){
-  const root=document.documentElement, btn=document.getElementById('themeToggle');
-  const MOON=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg>`;
-  const SUN=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
-  function applyTheme(t){
-    root.dataset.theme=t;
-    btn.innerHTML=t==='light'?MOON:SUN;
-    btn.title=t==='light'?'Beralih ke mode gelap':'Beralih ke mode terang';
-    try{localStorage.setItem('epen-theme',t)}catch(e){}
-    if(window.CFG){renderLegend();if(window._chartData)renderChart(window._chartData);if(window._lastStatus)renderBanner(window._lastStatus);}
-  }
-  btn.addEventListener('click',()=>applyTheme(root.dataset.theme==='light'?'dark':'light'));
-  const saved=(()=>{try{return localStorage.getItem('epen-theme')}catch(e){return null}})();
-  applyTheme(saved==='dark'?'dark':'light');
-})();
+// Menggambar ulang grafik, keterangan, dan spanduk ketika tema berganti supaya warnanya ikut berubah.
+onThemeChange(()=>{
+  if(!window.CFG) return;
+  renderLegend();
+  if(window._chartData) renderChart(window._chartData);
+  if(window._lastStatus) renderBanner(window._lastStatus);
+});
 
-/* HELPERS */
-const $=id=>document.getElementById(id);
-const isLight=()=>document.documentElement.dataset.theme==='light';
-const cssVar=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function fmtNum(v,d=0){return v==null?'—':Number(v).toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});}
-function fmtTime(iso){return new Date(iso).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour12:false});}
-function fmtDateTime(iso){return new Date(iso).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false,day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})+' WIB';}
-function fmtAge(ms){
-  const s=Math.max(0,Math.round(ms/1000));
-  if(s<60) return `${s} detik lalu`;
-  if(s<3600) return `${Math.floor(s/60)} menit lalu`;
-  if(s<86400) return `${Math.floor(s/3600)} jam lalu`;
-  return `${Math.floor(s/86400)} hari lalu`;
-}
+// Mengambil nilai TVOC utama, yaitu hasil Kalman atau nilai mentah kalau Kalman belum ada.
 const tvocOf=d=>d.tvoc_kalman_ppb??d.tvoc_raw_ppb;
-const statusColor=k=>{const m=CFG.statuses[k];return m?(isLight()?m.text_light:m.color):cssVar('--muted-2');};
+// Menghitung persentase perubahan dari data sebelumnya.
 function calcTrend(curr,prev){
   if(curr==null||prev==null||prev===0) return{text:'—',cls:'flat'};
   const p=((curr-prev)/prev*100).toFixed(1);
   return p>0?{text:`+${p}%`,cls:'down'}:{text:`${p}%`,cls:''};
 }
+// Menampilkan persentase perubahan pada kartu angka.
 function setTrend(id,t){const el=$(id);el.textContent=t.text;el.className='trend'+(t.cls?' '+t.cls:'');}
 
-/* ICONS */
+// Ikon untuk spanduk status aman, waspada, dan mati.
 const ICON={
   check:c=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
   warn:c=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
@@ -478,7 +467,7 @@ const ICON={
 };
 
 
-/* CONFIG (dari /api/config — ambang & metadata tidak di-hardcode) */
+// Mengambil pengaturan dari server dan terus mencoba lagi sampai berhasil.
 window.CFG=null;
 async function loadConfig(){
   for(;;){
@@ -494,19 +483,22 @@ async function loadConfig(){
     }
   }
 }
-/* AMBANG TVOC — relatif terhadap baseline yang dikirim firmware (garis ambang per alat) */
-let THR=null; // {waspada, berbahaya} dalam ppb absolut, atau null kalau baseline belum ada (pemanasan)
+// Batas TVOC alat yang sedang dipilih, atau null kalau sensornya masih pemanasan.
+let THR=null;
+// Menghitung batas TVOC sebenarnya dari udara bersih acuan alat.
 function thresholdsFor(baseline){
   if(baseline==null) return null;
   const off=CFG.tvoc_threshold_above_baseline_ppb;
   return {waspada:baseline+off.waspada, berbahaya:baseline+off.berbahaya};
 }
+// Menulis keterangan batas TVOC untuk kartu angka.
 function thresholdText(){
   const off=CFG.tvoc_threshold_above_baseline_ppb;
   return THR
     ?`Ambang: ${fmtNum(THR.waspada)} / ${fmtNum(THR.berbahaya)} ppb`
     :`Ambang: baseline + ${off.waspada} / + ${off.berbahaya} ppb`;
 }
+// Mengisi teks yang bergantung pada pengaturan server, seperti jeda kirim dan batas TVOC.
 function applyConfigText(){
   $('intervalText').textContent=`Interval: setiap ${CFG.poll_interval_ms/1000} detik`;
   $('tvocRange').textContent=thresholdText();
@@ -515,6 +507,7 @@ function applyConfigText(){
   $('dustCard').title=dustNote();
   renderLegend();
 }
+// Menggambar tanda batas waspada dan berbahaya pada batang skala.
 function barTicks(wrapId,ticks,max){
   const wrap=$(wrapId);
   wrap.querySelectorAll('.bar-tick').forEach(t=>t.remove());
@@ -528,7 +521,7 @@ function barTicks(wrapId,ticks,max){
   });
 }
 
-/* BANNER & KONEKSI */
+// Menampilkan status, judul, dan keterangan pada spanduk status.
 function renderBanner(s){
   window._lastStatus=s;
   const banner=$('alertBanner'), icon=$('alertIcon');
@@ -538,11 +531,11 @@ function renderBanner(s){
   }else{
     icon.innerHTML=(s.kind==='AMAN'?ICON.check:ICON.warn)(statusColor(s.kind));
   }
-  // "AMAN — Kualitas Udara Baik" → status berwarna di baris pertama, headline di baris kedua
   const [head,...rest]=s.title.split(' — ');
   $('alertTitle').innerHTML=rest.length?`<span class="t-status">${esc(head)}</span>${esc(rest.join(' — '))}`:esc(s.title);
   $('alertDesc').textContent=s.desc;
 }
+// Menampilkan status koneksi alat di bilah atas.
 function setConnection(state){
   const dot=$('connDot'), el=$('connState');
   dot.classList.toggle('off',state!=='online');
@@ -550,15 +543,15 @@ function setConnection(state){
   el.textContent=state==='online'?'TERHUBUNG':state==='wait'?'MEMUAT':state==='error'?'ERROR':'OFFLINE';
 }
 
-/* CHART */
+// Jumlah data di grafik dan skala batang kartu debu.
 const CHART_POINTS=30;
-const DUST_BAR_MAX=50; // skala batang kartu debu (kenaikan, µg/m³)
-/* Debu outlet: dashboard menampilkan KENAIKAN di atas nilai diam (dihitung server, lib/dust.ts),
-   karena nilai mentah GP2Y selalu memuat offset ±50 µg/m³. Nilai mentah tetap ditampilkan kecil. */
+const DUST_BAR_MAX=50;
+// Keterangan cara menghitung kenaikan debu.
 const dustNote=()=>`Perkiraan dari data ${CFG.dust_rise.window_min} menit terakhir; angka OLED bisa berbeda beberapa µg/m³.`;
+// Posisi tetikus di grafik supaya kotak info tetap tampil setelah grafik diperbarui.
 let chartHoverX=null;
+// Menampilkan keterangan warna grafik, termasuk garis batas kalau sudah diketahui.
 function renderLegend(){
-  // Garis ambang hanya ada kalau baseline alat sudah diketahui
   $('chartLegend').innerHTML=`
     <span class="legend-pill"><span class="swatch thick" style="color:var(--series)"></span>TVOC Kalman</span>
     <span class="legend-pill"><span class="swatch faint" style="color:var(--series)"></span>TVOC mentah</span>
@@ -566,6 +559,7 @@ function renderLegend(){
     <span class="legend-pill"><span class="swatch dashed" style="color:${statusColor('BERBAHAYA')}"></span>${esc(CFG.statuses.BERBAHAYA.label)} (${fmtNum(THR.berbahaya)} ppb)</span>`
     :`<span class="legend-pill">Ambang menunggu baseline</span>`}`;
 }
+// Membuat garis grafik yang melengkung halus melewati semua titik.
 function smoothPath(pts){
   if(pts.length<2) return `M ${pts[0][0]} ${pts[0][1]}`;
   let d=`M ${pts[0][0].toFixed(2)} ${pts[0][1].toFixed(2)}`;
@@ -577,6 +571,7 @@ function smoothPath(pts){
   }
   return d;
 }
+// Menggambar grafik tren TVOC dari data terakhir.
 function renderChart(points){
   window._chartData=points;
   const wrap=$('chartWrap');
@@ -587,10 +582,9 @@ function renderChart(points){
   const gridColor=cssVar('--border-soft');
   const axisColor=cssVar('--muted-2');
   const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const dotFill=cssVar('--chart-dot-fill');
+  const dotFill=cssVar('--surface');
   const series=cssVar('--series');
   const allVals=points.flatMap(p=>[p.raw,p.kal]);
-  // Skala cukup tinggi untuk memperlihatkan garis BERBAHAYA; tanpa baseline pakai offset-nya sebagai patokan
   const yRef=THR?THR.berbahaya:CFG.tvoc_threshold_above_baseline_ppb.berbahaya;
   const yMax=Math.max(yRef*1.25,Math.max(...allVals)*1.15,50);
   const xAt=i=>pad.l+(i/(N-1||1))*(W-pad.l-pad.r);
@@ -624,6 +618,7 @@ function renderChart(points){
   window._chartGeom={xAt,yAt,N,W,pad};
   if(chartHoverX!=null) showHover(chartHoverX);
 }
+// Menampilkan garis bantu dan kotak info untuk data di posisi tetikus.
 function showHover(x){
   const g=window._chartGeom, pts=window._chartData;
   if(!g||!pts||!pts.length) return;
@@ -643,6 +638,7 @@ function showHover(x){
   const tw=tip.offsetWidth;
   tip.style.left=(cx+12+tw>g.W?cx-12-tw:cx+12)+'px';
 }
+// Menyembunyikan garis bantu dan kotak info grafik.
 function hideHover(){
   chartHoverX=null;
   const cross=$('chartCross'), tip=$('chartTip'), dots=$('hoverDots');
@@ -650,23 +646,26 @@ function hideHover(){
   if(tip) tip.style.display='none';
   if(dots) dots.style.display='none';
 }
+// Menampilkan kotak info saat tetikus bergerak di atas grafik dan menyembunyikannya saat keluar.
 (function(){
   const wrap=$('chartWrap');
   wrap.addEventListener('pointermove',e=>{const r=wrap.getBoundingClientRect();chartHoverX=e.clientX-r.left;showHover(chartHoverX);});
   wrap.addEventListener('pointerleave',hideHover);
 })();
+// Menggambar ulang grafik saat ukuran jendela berubah.
 let raf;
 window.addEventListener('resize',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(window._chartData&&window.CFG)renderChart(window._chartData);});});
 
-/* INFO PERANGKAT */
+// Daftar alat dan alat yang sedang dipilih.
 let devices=[], currentDeviceId=null;
 const currentDevice=()=>devices.find(d=>d.id===currentDeviceId);
+// Mengisi kartu info perangkat untuk alat yang dipilih.
 function renderDeviceInfo(){
   const d=currentDevice();
   if(!d) return;
   $('infoSub').textContent=`${d.device_name} — ${d.location}`;
-  $('infoInlet').innerHTML=`${fmtNum(d.inlet_distance_cm,1).replace(/,0$/,'')}<small>cm</small>`;
-  document.querySelectorAll('.js-inlet').forEach(el=>el.textContent=fmtNum(d.inlet_distance_cm,1).replace(/,0$/,''));
+  $('infoInlet').innerHTML=`${fmtNum(d.inlet_distance_cm,1,0)}<small>cm</small>`;
+  document.querySelectorAll('.js-inlet').forEach(el=>el.textContent=fmtNum(d.inlet_distance_cm,1,0));
   if(d.filter_installed_at){
     $('infoRuntime').innerHTML=`${fmtNum(d.filter_runtime_hours,1)}<small>jam</small>`;
     $('infoFilterSince').textContent=`Sejak dipasang ${fmtDateTime(d.filter_installed_at)}`
@@ -676,21 +675,23 @@ function renderDeviceInfo(){
     $('infoFilterSince').textContent='Waktu pemasangan filter belum dicatat';
   }
 }
-/* PENGGANTIAN FILTER */
-const toWibInput=ms=>new Date(ms+7*3600*1000).toISOString().slice(0,16); // nilai input datetime-local dalam WIB
+// Pengatur waktu untuk menyembunyikan pesan filter tercatat.
 let flashTimer;
+// Menutup formulir penggantian filter.
 function closeFilterForm(){
   $('filterForm').hidden=true;
   $('filterMsg').className='ff-msg';
 }
+// Membuka formulir penggantian filter dengan waktu sekarang sebagai isian awal.
 function openFilterForm(){
   const input=$('filterAt');
-  input.value=input.max=toWibInput(Date.now());
+  input.value=input.max=wibLocal();
   $('filterMsg').className='ff-msg';
   $('filterFlash').hidden=true;
   $('filterForm').hidden=false;
   input.focus();
 }
+// Menyimpan waktu penggantian filter ke server lalu memperbarui info perangkat.
 async function saveFilterInstall(e){
   e.preventDefault();
   const d=currentDevice(), v=$('filterAt').value, msg=$('filterMsg'), btn=$('filterSaveBtn');
@@ -698,13 +699,10 @@ async function saveFilterInstall(e){
   if(!v){msg.textContent='Isi waktu pemasangan filter.';msg.className='ff-msg err';return;}
   btn.disabled=true;
   try{
-    const res=await fetch(`/api/devices/${encodeURIComponent(d.id)}/filter`,{
+    const json=await api(`/api/devices/${encodeURIComponent(d.id)}/filter`,{
       method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({installed_at:`${v}:00+07:00`}),
+      body:JSON.stringify({installed_at:`${v}:00${WIB_OFFSET}`}),
     });
-    const json=await res.json().catch(()=>null);
-    if(!res.ok) throw new Error(json?.error??`Gagal menyimpan (HTTP ${res.status}).`);
     Object.assign(d,{
       filter_installed_at:json.data.filter_installed_at,
       filter_installed_by_name:json.data.filter_installed_by_name,
@@ -724,8 +722,9 @@ async function saveFilterInstall(e){
     btn.disabled=false;
   }
 }
+// Membuka formulir filter saat tombolnya diklik.
 $('filterOpenBtn').addEventListener('click',openFilterForm);
-// Pencatatan filter hanya untuk Pengelola Lab: tanpa login, tombol diganti tautan ke halaman masuk
+// Mengganti tombol catat filter dengan tautan login untuk pengunjung yang belum masuk.
 EpenAuth.ready.then(u=>{
   if(u) return;
   const link=document.createElement('a');
@@ -735,21 +734,22 @@ EpenAuth.ready.then(u=>{
   link.title='Masuk sebagai Pengelola Lab untuk mencatat penggantian filter';
   $('filterOpenBtn').replaceWith(link);
 });
+// Menghubungkan tombol batal dan simpan di formulir filter.
 $('filterCancelBtn').addEventListener('click',closeFilterForm);
 $('filterForm').addEventListener('submit',saveFilterInstall);
 
+// Menampilkan kapan alat terakhir mengirim data.
 function renderLastSeen(lastIso,ageMs){
   $('infoLastSeen').textContent=lastIso?fmtAge(ageMs):'—';
   $('infoLastSeenAt').textContent=lastIso?fmtDateTime(lastIso):'Belum ada data dari perangkat';
 }
-/** Kartu debu: kenaikan besar; nilai diam dan mentah kecil. */
+// Menampilkan kenaikan debu outlet beserta nilai diam dan nilai mentahnya.
 function renderDustCard(lat,prev){
   const raw=lat.dust_outlet_ugm3, idle=lat.dust_idle_ugm3, rise=lat.dust_rise_ugm3;
   if(raw==null){
     $('dustValue').textContent='—';
     $('dustDetail').textContent='Sensor debu tidak mengirim data';
   }else if(idle==null){
-    // Alat baru menyala: jendela nilai diam belum punya cukup data, jadi tampilkan nilai mentah
     $('dustValue').textContent=fmtNum(raw,1);
     $('dustDetail').textContent='Mentah · nilai diam belum cukup data';
   }else{
@@ -759,7 +759,7 @@ function renderDustCard(lat,prev){
   $('dustBar').style.width=rise==null?'0%':Math.min(rise/DUST_BAR_MAX*100,100)+'%';
   setTrend('dustTrend',calcTrend(rise,prev?.dust_rise_ugm3));
 }
-/** Rata-rata dan puncak kenaikan debu pada `window` data terakhir (kartu debu + Info Perangkat). */
+// Menghitung dan menampilkan rata-rata serta puncak kenaikan debu dari data terakhir.
 function renderDustStats(data){
   const win=CFG.outlet_dust.window;
   const vals=data.slice(0,win).map(d=>d.dust_rise_ugm3).filter(v=>v!=null);
@@ -778,7 +778,7 @@ function renderDustStats(data){
   range.title=`Rata-rata dan puncak kenaikan debu pada ${vals.length} data terakhir (µg/m³)`;
 }
 
-/* DASHBOARD UPDATE */
+// Mengosongkan semua kartu angka ketika belum ada data.
 function clearMetrics(){
   ['tvocValue','dustValue','suhuValue','kelembapanValue','tvocMax','tvocMin','tvocAvg','baselineValue','fanDuty','fanRpm'].forEach(id=>$(id).textContent='—');
   $('tvocRaw').textContent='Mentah: —';
@@ -786,6 +786,7 @@ function clearMetrics(){
   ['tvocBar','dustBar','suhuBar','kelembapanBar'].forEach(id=>$(id).style.width='0%');
   ['tvocTrend','dustTrend','suhuTrend','kelembapanTrend'].forEach(id=>setTrend(id,{text:'—',cls:'flat'}));
 }
+// Memperbarui seluruh tampilan dashboard dari data sensor terbaru.
 function updateDashboard(data,serverTime){
   if(!data.length){
     THR=null;
@@ -805,15 +806,12 @@ function updateDashboard(data,serverTime){
   const lat=data[0], prev=data[1]??null;
   const ageMs=new Date(serverTime)-new Date(lat.recorded_at);
   const online=ageMs<=CFG.offline_after_ms;
-  // Selama pemanasan SGP30 + perekaman baseline, firmware mengirim Kalman & baseline = null
   const warming=lat.tvoc_kalman_ppb==null;
 
-  // Ambang alat ini = baseline terbaru + offset firmware
   THR=thresholdsFor(lat.tvoc_baseline_ppb);
   $('tvocRange').textContent=thresholdText();
   renderLegend();
 
-  // Status & koneksi (umur data dibandingkan dengan server_time, bukan jam browser)
   setConnection(online?'online':'offline');
   if(online&&warming){
     renderBanner({kind:lat.air_status in CFG.statuses?lat.air_status:'AMAN',title:`${lat.air_status} — Pemanasan Sensor`,
@@ -827,7 +825,6 @@ function updateDashboard(data,serverTime){
   $('lastUpdate').textContent=fmtTime(lat.recorded_at);
   renderLastSeen(lat.recorded_at,ageMs);
 
-  // Kartu TVOC: Kalman besar, mentah kecil
   const tv=tvocOf(lat);
   const barMax=THR?THR.berbahaya*1.5:Math.max(tv*1.5,CFG.tvoc_threshold_above_baseline_ppb.berbahaya*1.5);
   $('tvocValue').textContent=fmtNum(Math.round(tv));
@@ -842,11 +839,9 @@ function updateDashboard(data,serverTime){
   ]:[],barMax);
   setTrend('tvocTrend',calcTrend(tv,prev&&tvocOf(prev)));
 
-  // Kartu debu outlet (kenaikan di atas nilai diam)
   renderDustCard(lat,prev);
   renderDustStats(data);
 
-  // Suhu & RH
   $('suhuValue').textContent=fmtNum(lat.temperature_celsius,1);
   $('kelembapanValue').textContent=fmtNum(lat.humidity_percent,1);
   $('suhuBar').style.width=Math.min(lat.temperature_celsius/50*100,100)+'%';
@@ -854,7 +849,6 @@ function updateDashboard(data,serverTime){
   setTrend('suhuTrend',calcTrend(lat.temperature_celsius,prev?.temperature_celsius));
   setTrend('kelembapanTrend',calcTrend(lat.humidity_percent,prev?.humidity_percent));
 
-  // Statistik
   const recent=data.slice(0,CHART_POINTS);
   const tvocs=recent.map(tvocOf);
   $('tvocMax').innerHTML=`${fmtNum(Math.max(...tvocs))}<small>ppb</small>`;
@@ -866,10 +860,8 @@ function updateDashboard(data,serverTime){
   $('fanDuty').textContent=fmtNum(lat.fan_duty_percent)+'%';
   $('fanRpm').innerHTML=lat.fan_rpm==null?'—':`${fmtNum(lat.fan_rpm)}<small>rpm</small>`;
 
-  // Grafik (kronologis)
   renderChart([...recent].reverse().map(d=>({t:d.recorded_at,raw:d.tvoc_raw_ppb,kal:tvocOf(d),status:d.air_status})));
 
-  // Tabel
   const badgeMap={AMAN:'aman',WASPADA:'waspada',BERBAHAYA:'bahaya'};
   $('logTableBody').innerHTML=data.slice(0,5).map((d,i)=>`
     <tr>
@@ -885,7 +877,7 @@ function updateDashboard(data,serverTime){
     </tr>`).join('');
 }
 
-/* FETCH */
+// Mengambil data sensor terbaru alat yang dipilih dari server.
 async function loadSensorData(){
   const deviceId=currentDeviceId;
   if(!deviceId) return;
@@ -894,7 +886,7 @@ async function loadSensorData(){
     const res=await fetch(`/api/sensor?device_id=${encodeURIComponent(deviceId)}&limit=${limit}`);
     if(!res.ok) throw new Error('HTTP '+res.status);
     const {data,server_time}=await res.json();
-    if(deviceId!==currentDeviceId) return; // device sudah diganti saat request berjalan
+    if(deviceId!==currentDeviceId) return;
     updateDashboard(data,server_time);
   }catch(e){
     console.error('[sensor]',e);
@@ -903,13 +895,14 @@ async function loadSensorData(){
   }
 }
 
+// Mengambil daftar alat aktif dari server.
 async function loadDevices(){
   const res=await fetch('/api/devices');
   if(!res.ok) throw new Error('HTTP '+res.status);
   devices=(await res.json()).data;
 }
 
-/** Simpan device terpilih di URL supaya bisa dibagikan, dan bawa ke halaman log. */
+// Menyimpan alat yang dipilih di alamat halaman dan tautan ke halaman log dan tren.
 function syncDeviceUrl(){
   const q=`?device=${encodeURIComponent(currentDeviceId)}`;
   history.replaceState(null,'',location.pathname+q);
@@ -917,6 +910,7 @@ function syncDeviceUrl(){
   $('trendsLink').href='/trends.html'+q;
 }
 
+// Mengisi pemilih alat lalu memuat data alat pertama atau alat dari alamat halaman.
 async function initDevices(){
   const sel=$('deviceSelect');
   for(;;){
@@ -931,11 +925,10 @@ async function initDevices(){
   if(!devices.length){
     sel.innerHTML='<option>Belum ada perangkat</option>';
     setConnection('offline');
-    renderBanner({kind:'OFFLINE',title:'Belum ada perangkat terdaftar',desc:'Daftarkan perangkat terlebih dahulu (atau jalankan npm run db:seed).'});
+    renderBanner({kind:'OFFLINE',title:'Belum ada alat aktif',desc:'Daftarkan atau aktifkan alat di Kelola Alat.'});
     return;
   }
   sel.innerHTML=devices.map(d=>`<option value="${esc(d.id)}">${esc(d.device_name)} — ${esc(d.location)}</option>`).join('');
-  // Device bisa dipilih lewat URL (?device=<id>), misalnya dari kartu di Ringkasan Lab
   const fromUrl=new URLSearchParams(location.search).get('device');
   currentDeviceId=devices.some(d=>d.id===fromUrl)?fromUrl:devices[0].id;
   sel.value=currentDeviceId;
@@ -954,13 +947,13 @@ async function initDevices(){
   loadSensorData();
 }
 
+// Menyiapkan halaman lalu memperbarui data sensor dan info alat secara berkala.
 (async function init(){
   EpenAuth.renderWidget($('authWidget'));
   await loadConfig();
   applyConfigText();
   await initDevices();
   setInterval(loadSensorData,CFG.poll_interval_ms);
-  // Jam operasi filter berubah lambat — cukup diperbarui tiap menit
   setInterval(async()=>{try{await loadDevices();renderDeviceInfo();}catch(e){console.error('[devices]',e);}},60000);
 })();
 </script>

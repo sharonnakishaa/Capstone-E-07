@@ -4,12 +4,9 @@ import { requireUser } from '@/lib/auth'
 import { normalizeMac } from '@/lib/validation'
 import { logActivity } from '@/lib/activity'
 
-/**
- * Abaikan MAC dari daftar "alat baru terdeteksi" (mis. alat uji milik orang lain).
- * Kalau alat itu masih mengirim data, MAC-nya akan muncul lagi.
- */
+// Menghapus satu alamat MAC dari daftar alat baru yang terdeteksi.
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ mac: string }> }) {
-  const user = await requireUser(req, ['pengelola'])
+  const user = await requireUser(req)
   if (user instanceof NextResponse) return user
 
   const mac = normalizeMac(decodeURIComponent((await params).mac))

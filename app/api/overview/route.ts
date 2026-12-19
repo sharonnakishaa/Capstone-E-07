@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { dustRiseForLatest, type DustRise } from '@/lib/dust'
 
+// Bentuk satu baris hasil kueri ringkasan lab.
 interface OverviewRow {
   id: string
   device_name: string
@@ -19,10 +20,7 @@ interface OverviewRow {
   recorded_at: Date | null
 }
 
-/**
- * Status terkini semua device aktif dalam satu query — dipakai halaman Ringkasan Lab.
- * LATERAL + LIMIT memakai index (device_id, recorded_at), jadi tidak memindai seluruh sensor_logs.
- */
+// Mengambil kondisi terbaru semua alat aktif sekaligus untuk halaman ringkasan lab.
 export async function GET() {
   try {
     const rows = await prisma.$queryRaw<OverviewRow[]>`
@@ -40,7 +38,6 @@ export async function GET() {
       WHERE d.is_active
       ORDER BY d.created_at`
 
-    // Kenaikan debu outlet per alat: satu query kecil (jendela 10 menit) per alat, paralel
     const rises = await Promise.all(rows.map((r): Promise<DustRise | null> =>
       r.log_id === null || r.recorded_at === null ? Promise.resolve(null) : dustRiseForLatest({
         id: r.log_id,

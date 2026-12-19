@@ -12,10 +12,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700;800&family=Playfair+Display+SC:wght@700;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/epen.css">
 <style>
+  /* Letak tombol kembali di bilah atas. */
   .nav-back{margin-left:auto}
 
+  /* Tata letak isi halaman, judul, dan dua kartu di bagian atas. */
   main{max-width:1280px;margin:0 auto;padding:32px 24px 56px;display:flex;flex-direction:column;gap:24px}
-  /* epen.css memberi display ke tombol/kartu, jadi atribut hidden perlu dipaksa */
   [hidden]{display:none!important}
   .page-head .h-title{font-size:30px}
   .page-sub{font-size:14px;color:var(--muted);margin-top:6px}
@@ -23,7 +24,7 @@
   .top-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
   .card-head{margin-bottom:16px}
 
-  /* ALAT BARU TERDETEKSI */
+  /* Daftar alat baru yang terdeteksi beserta penanda alat yang masih mengirim data. */
   .unreg-list{display:flex;flex-direction:column;gap:10px}
   .unreg-item{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:var(--surface-2)}
   .unreg-mac{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--text-strong);display:flex;align-items:center;gap:8px}
@@ -33,7 +34,7 @@
   .live.stale{background:var(--muted-2)}
   .empty-box{padding:18px;border:2px dashed var(--border-soft);border-radius:10px;color:var(--muted);font-size:13.5px;line-height:1.5}
 
-  /* FORM */
+  /* Gaya formulir tambah dan ubah alat. */
   .dev-form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   .dev-form .full{grid-column:1/-1}
   .field input{width:100%}
@@ -41,11 +42,12 @@
   .form-actions{display:flex;gap:10px;flex-wrap:wrap}
   .btn-sm{height:34px;padding:0 12px;font-size:13px}
 
+  /* Kotak pesan berhasil atau gagal. */
   .msg{display:none;font-size:13.5px;padding:10px 12px;border-radius:8px;font-weight:600;line-height:1.45}
   .msg.err{display:block;background:var(--err-bg);border:2px solid var(--err-border);color:var(--err-text)}
   .msg.ok{display:block;background:var(--tint-aman);border:2px solid var(--ink-aman);color:var(--ink-aman)}
 
-  /* TABEL */
+  /* Gaya tabel daftar alat dan tombol aksinya. */
   table{min-width:860px}
   td.name{font-family:var(--sans);font-weight:700;color:var(--text-strong)}
   td.loc{font-family:var(--sans)}
@@ -58,10 +60,11 @@
   .btn-danger:disabled{opacity:.45;cursor:not-allowed}
   .modal .msg{margin:0}
 
-  /* TERKUNCI */
+  /* Tampilan ketika halaman terkunci karena belum login. */
   .locked{display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:560px}
   .locked p{margin:0;color:var(--muted)}
 
+  /* Penyesuaian tampilan untuk layar sedang dan layar sempit. */
   @media (max-width:900px){
     .top-grid{grid-template-columns:1fr}
   }
@@ -73,10 +76,12 @@
     .unreg-actions button,.form-actions button{flex:1}
   }
 </style>
+<script src="/epen.js"></script>
 <script src="/auth.js"></script>
 </head>
 <body>
 
+<!-- Bilah atas berisi logo, tombol kembali, tombol akun, dan tombol tema. -->
 <header class="topbar">
   <a class="brand" href="/lab.html" aria-label="EPEN — Ringkasan Lab">
     <span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(45 12 12)"><rect x="9.5" y="0.5" width="5" height="9" rx="2"/><path d="M12 9.5v5.5"/><path d="M10.6 15h2.8L12 20.5z"/></g><path d="M2.5 21.5h6"/><path d="M3.5 12.5c-1.2-1.4 1.2-2.6 0-4M7 9c-1.2-1.4 1.2-2.6 0-4"/></svg></span>
@@ -93,6 +98,7 @@
   <button class="theme-toggle" id="themeToggle" aria-label="Toggle tema"></button>
 </header>
 
+<!-- Tampilan pengganti yang meminta pengunjung login lebih dulu. -->
 <main id="lockedView" hidden>
   <section class="card locked">
     <span class="tag">Khusus Pengelola Lab</span>
@@ -102,7 +108,9 @@
   </section>
 </main>
 
+<!-- Isi halaman kelola alat yang hanya tampil untuk pengelola yang login. -->
 <main id="mainView" hidden>
+  <!-- Judul halaman beserta tab menuju halaman kelola akun. -->
   <div class="page-head">
     <div class="h-title">Kelola Alat</div>
     <p class="page-sub">Alat dikenali dari MAC address ESP32. Nyalakan alat yang belum terdaftar — MAC-nya akan muncul di <strong>Alat baru terdeteksi</strong> dalam beberapa detik, tinggal beri nama lalu daftarkan.</p>
@@ -112,9 +120,11 @@
     </nav>
   </div>
 
+  <!-- Tempat pesan berhasil atau gagal untuk seluruh halaman. -->
   <div class="msg" id="pageMsg" role="status"></div>
 
   <div class="top-grid">
+    <!-- Kartu daftar alat baru yang mengirim data tetapi belum didaftarkan. -->
     <section class="card">
       <div class="card-head">
         <div class="h-title">Alat baru terdeteksi</div>
@@ -123,6 +133,7 @@
       <div class="unreg-list" id="unregList"><div class="empty-box">Memuat...</div></div>
     </section>
 
+    <!-- Kartu formulir untuk menambah atau mengubah alat. -->
     <section class="card" id="formCard">
       <div class="card-head">
         <div class="h-title" id="formTitle">Tambah alat</div>
@@ -136,11 +147,11 @@
         </div>
         <div class="field">
           <label for="fName">Nama alat</label>
-          <input id="fName" autocomplete="off" placeholder="Epen Meja 1" maxlength="60" required>
+          <input id="fName" autocomplete="off" placeholder="Epen Meja 1" data-maxlength="text" required>
         </div>
         <div class="field">
           <label for="fLoc">Lokasi</label>
-          <input id="fLoc" autocomplete="off" placeholder="Lab DTETI" maxlength="60">
+          <input id="fLoc" autocomplete="off" placeholder="Lab DTETI" data-maxlength="text">
         </div>
         <div class="field">
           <label for="fInlet">Jarak inlet (cm)</label>
@@ -155,6 +166,7 @@
     </section>
   </div>
 
+  <!-- Kartu tabel semua alat yang sudah terdaftar. -->
   <section class="card">
     <div class="card-head">
       <div class="h-title">Daftar alat</div>
@@ -181,19 +193,7 @@
   </section>
 </main>
 
-<dialog class="modal" id="confirmModal" aria-labelledby="confirmTitle" aria-describedby="confirmText">
-  <form method="dialog">
-    <div class="modal-body">
-      <h2 class="modal-title" id="confirmTitle">Konfirmasi</h2>
-      <p class="modal-text" id="confirmText"></p>
-    </div>
-    <div class="modal-actions">
-      <button value="cancel" class="btn-ghost" id="confirmCancel">Batal</button>
-      <button value="ok" class="btn" id="confirmOk">OK</button>
-    </div>
-  </form>
-</dialog>
-
+<!-- Jendela konfirmasi untuk menghapus alat secara permanen. -->
 <dialog class="modal" id="deleteModal" aria-labelledby="deleteTitle" aria-describedby="deleteText">
   <form method="dialog">
     <div class="modal-body">
@@ -213,73 +213,15 @@
 </dialog>
 
 <script>
-/* THEME */
-(function(){
-  const root=document.documentElement,btn=document.getElementById('themeToggle');
-  const MOON=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg>`;
-  const SUN=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
-  function apply(t){root.dataset.theme=t;btn.innerHTML=t==='light'?MOON:SUN;try{localStorage.setItem('epen-theme',t)}catch(e){}}
-  btn.addEventListener('click',()=>apply(root.dataset.theme==='light'?'dark':'light'));
-  const saved=(()=>{try{return localStorage.getItem('epen-theme')}catch(e){return null}})();
-  apply(saved==='dark'?'dark':'light');
-})();
-
-/* HELPERS */
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Jeda pembaruan data dan batas waktu alat dianggap masih mengirim.
 const REFRESH_MS=10000;
-const LIVE_MS=15000; // dianggap masih mengirim kalau terakhir terlihat ≤ 15 detik
-function fmtNum(v,d=0){return v==null?'—':Number(v).toLocaleString('id-ID',{minimumFractionDigits:0,maximumFractionDigits:d});}
-function fmtTime(iso){return new Date(iso).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false,day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+' WIB';}
-function fmtAge(ms){
-  const s=Math.max(0,Math.round(ms/1000));
-  if(s<60) return `${s} detik lalu`;
-  if(s<3600) return `${Math.floor(s/60)} menit lalu`;
-  if(s<86400) return `${Math.floor(s/3600)} jam lalu`;
-  return `${Math.floor(s/86400)} hari lalu`;
-}
-function showMsg(id,text,kind){const el=$(id);el.textContent=text;el.className='msg'+(el.classList.contains('full')?' full':'')+(kind?' '+kind:'');}
-let flashTimer;
-function flash(text){showMsg('pageMsg',text,'ok');clearTimeout(flashTimer);flashTimer=setTimeout(()=>showMsg('pageMsg','',null),6000);}
+const LIVE_MS=15000;
 
-/** fetch JSON ke API admin; sesi berakhir (401) → tampilkan halaman terkunci. */
-async function api(path,opts={}){
-  const res=await fetch(path,{...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});
-  const json=await res.json().catch(()=>null);
-  if(res.status===401){showLocked();throw new Error(json?.error??'Silakan masuk terlebih dahulu');}
-  if(!res.ok){
-    const detail=json?.details?.map(d=>`${d.field}: ${d.message}`).join('; ');
-    throw new Error(detail?`${json.error} — ${detail}`:json?.error??`Gagal (HTTP ${res.status})`);
-  }
-  return json;
-}
-
-/**
- * Modal konfirmasi bergaya EPEN (pengganti confirm() bawaan browser).
- * Memakai <dialog>: Esc / klik Batal → false, tombol konfirmasi → true. Fokus awal di Batal
- * supaya Enter tidak langsung menjalankan aksi berisiko.
- */
-function confirmDialog({title,html,confirmText='OK',danger=false}){
-  const dlg=$('confirmModal'), ok=$('confirmOk');
-  $('confirmTitle').textContent=title;
-  $('confirmText').innerHTML=html;
-  ok.textContent=confirmText;
-  ok.className='btn'+(danger?' btn-danger':'');
-  dlg.returnValue='';
-  dlg.showModal();
-  $('confirmCancel').focus();
-  return new Promise(resolve=>{
-    dlg.addEventListener('close',()=>resolve(dlg.returnValue==='ok'),{once:true});
-  });
-}
-// Klik di luar kotak modal (area latar) = batal
-$('confirmModal').addEventListener('click',e=>{ if(e.target===e.currentTarget) e.currentTarget.close('cancel'); });
-
-/* STATE */
+// Data alat yang sedang ditampilkan dan alat yang sedang diubah.
 let devices=[], unregistered=[], serverTime=new Date().toISOString();
 let editingId=null;
 
-/* RENDER — ALAT BARU TERDETEKSI */
+// Menampilkan daftar alat baru yang terdeteksi.
 function renderUnregistered(){
   const box=$('unregList');
   if(!unregistered.length){
@@ -292,7 +234,7 @@ function renderUnregistered(){
     return `<div class="unreg-item">
       <div>
         <div class="unreg-mac"><span class="live${live?'':' stale'}" title="${live?'Sedang mengirim data':'Tidak mengirim data lagi'}"></span>${esc(u.mac_address)}</div>
-        <div class="unreg-note">${live?'Sedang mengirim data':'Terakhir mengirim '+fmtAge(age)} · ${fmtNum(u.attempts)}× kiriman · pertama ${fmtTime(u.first_seen_at)}</div>
+        <div class="unreg-note">${live?'Sedang mengirim data':'Terakhir mengirim '+fmtAge(age)} · ${fmtNum(u.attempts)}× kiriman · pertama ${fmtDateTime(u.first_seen_at)}</div>
       </div>
       <div class="unreg-actions">
         <button type="button" class="btn btn-sm" data-register="${esc(u.mac_address)}">Daftarkan</button>
@@ -302,7 +244,7 @@ function renderUnregistered(){
   }).join('');
 }
 
-/* RENDER — DAFTAR ALAT */
+// Menampilkan tabel semua alat yang terdaftar.
 function renderDevices(){
   const active=devices.filter(d=>d.is_active).length;
   $('tableSub').textContent=`${devices.length} alat terdaftar · ${active} aktif, ${devices.length-active} nonaktif. Alat nonaktif tidak tampil di Ringkasan Lab dan datanya ditolak server; data lamanya tetap tersimpan sampai alatnya dihapus.`;
@@ -312,7 +254,7 @@ function renderDevices(){
       <td class="name">${esc(d.device_name)}</td>
       <td class="loc">${esc(d.location)}</td>
       <td>${esc(d.mac_address)}</td>
-      <td class="num">${fmtNum(d.inlet_distance_cm,1)} cm</td>
+      <td class="num">${fmtNum(d.inlet_distance_cm,1,0)} cm</td>
       <td>${d.is_active?'<span class="badge aman"><span class="dot-s"></span>Aktif</span>':'<span class="badge off"><span class="dot-s"></span>Nonaktif</span>'}</td>
       <td>${esc(last)}</td>
       <td class="actions">
@@ -324,7 +266,7 @@ function renderDevices(){
   }).join(''):'<tr><td colspan="7" class="empty-row">Belum ada alat terdaftar</td></tr>';
 }
 
-/* LOAD */
+// Mengambil daftar alat dari server tanpa menumpuk permintaan.
 let loading=false;
 async function loadData(){
   if(loading) return;
@@ -343,7 +285,7 @@ async function loadData(){
   }
 }
 
-/* FORM — tambah / ubah */
+// Mengosongkan formulir kembali ke mode tambah alat.
 function resetForm(){
   editingId=null;
   $('devForm').reset();
@@ -354,12 +296,14 @@ function resetForm(){
   $('cancelBtn').hidden=true;
   showMsg('formMsg','',null);
 }
+// Mengisi formulir dengan alamat MAC alat baru yang akan didaftarkan.
 function startRegister(mac){
   resetForm();
   $('fMac').value=mac;
   $('formCard').scrollIntoView({behavior:'smooth',block:'start'});
   $('fName').focus({preventScroll:true});
 }
+// Mengisi formulir dengan data alat yang akan diubah.
 function startEdit(id){
   const d=devices.find(x=>x.id===id);
   if(!d) return;
@@ -377,6 +321,7 @@ function startEdit(id){
   $('fName').focus({preventScroll:true});
 }
 
+// Menyimpan alat baru atau perubahan alat ke server.
 $('devForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const body={
@@ -407,9 +352,10 @@ $('devForm').addEventListener('submit',async e=>{
     if(btn.textContent==='Menyimpan...') btn.textContent=label;
   }
 });
+// Membatalkan pengubahan alat.
 $('cancelBtn').addEventListener('click',resetForm);
 
-/* AKSI DI DAFTAR */
+// Menjalankan aksi dari tombol di daftar alat, seperti daftarkan, abaikan, ubah, aktifkan atau nonaktifkan, dan hapus.
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button');
   if(!t) return;
@@ -457,9 +403,10 @@ document.addEventListener('click',async e=>{
   }
 });
 
-/* HAPUS ALAT PERMANEN (hanya alat nonaktif) */
-let pendingDelete=null; // { id, name }
+// Alat yang akan dihapus, dikunci saat jendela hapus dibuka.
+let pendingDelete=null;
 
+// Membuka jendela hapus alat dan menghitung berapa data yang ikut terhapus.
 async function openDelete(d){
   pendingDelete=null;
   $('deleteText').textContent='Menghitung data...';
@@ -470,9 +417,8 @@ async function openDelete(d){
   $('deleteModal').showModal();
   $('deleteCancel').focus();
   try{
-    // Pratinjau jumlah data dari endpoint hapus-data (tanpa rentang = seluruh data alat)
     const json=await api(`/api/admin/devices/${encodeURIComponent(d.id)}/logs`);
-    const logs=json.logs?`<strong>${fmtNum(json.logs)} baris log</strong>${json.first_at?` (${esc(fmtTime(json.first_at))} – ${esc(fmtTime(json.last_at))})`:''}`:'tidak ada log';
+    const logs=json.logs?`<strong>${fmtNum(json.logs)} baris log</strong>${json.first_at?` (${esc(fmtDateTime(json.first_at))} – ${esc(fmtDateTime(json.last_at))})`:''}`:'tidak ada log';
     const hourly=json.hourly?` dan <strong>${fmtNum(json.hourly)} ringkasan per jam</strong>`:'';
     $('deleteText').innerHTML=
       `<strong>${esc(d.device_name)}</strong> (${esc(d.mac_address)}) dihapus dari daftar alat, bersama ${logs}${hourly}. Tindakan ini tidak bisa dibatalkan.<br><br>`+
@@ -485,6 +431,7 @@ async function openDelete(d){
   }catch(err){showMsg('deleteMsg',err.message,'err');}
 }
 
+// Menghapus alat setelah pengelola mengetik nama alat dengan benar.
 async function confirmDelete(){
   const p=pendingDelete;
   if(!p||$('deleteConfirm').value.trim()!==p.name) return;
@@ -505,26 +452,29 @@ async function confirmDelete(){
   }
 }
 
+// Menghubungkan tombol dan kotak isian di jendela hapus alat dengan fungsinya.
 $('deleteOk').addEventListener('click',confirmDelete);
 $('deleteConfirm').addEventListener('input',()=>{
   $('deleteOk').disabled=!pendingDelete||$('deleteConfirm').value.trim()!==pendingDelete.name;
 });
-// Enter = Hapus kalau konfirmasi cocok (submit implisit form dialog akan memakai tombol pertama, Batal)
 $('deleteConfirm').addEventListener('keydown',e=>{
   if(e.key!=='Enter') return;
   e.preventDefault();
   if(!$('deleteOk').disabled) confirmDelete();
 });
-$('deleteModal').addEventListener('click',e=>{ if(e.target===e.currentTarget) e.currentTarget.close('cancel'); });
+closeOnBackdrop($('deleteModal'));
 $('deleteModal').addEventListener('close',()=>{ pendingDelete=null; });
 
-/* AKSES */
+// Menampilkan halaman terkunci yang meminta pengunjung login.
 function showLocked(){
   $('lockedLogin').href=EpenAuth.loginUrl();
   $('mainView').hidden=true;
   $('lockedView').hidden=false;
 }
+// Menampilkan halaman terkunci kalau sesi berakhir di tengah jalan.
+api.onUnauthorized=showLocked;
 
+// Menampilkan tombol akun lalu memuat data secara berkala kalau pengelola sudah login.
 EpenAuth.renderWidget($('authWidget'));
 EpenAuth.ready.then(u=>{
   if(!u) return showLocked();

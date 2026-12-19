@@ -1,15 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { SAMPLE_INTERVAL_SEC } from '@/lib/sensor'
 import { DUST_RISE } from '@/lib/dust-core'
 import { isUuid } from '@/lib/validation'
+import { WIB_OFFSET, WIB_TZ, wibYmd } from '@/lib/wib'
 
+// Pilihan rentang hari yang boleh diminta dan lama satu hari dalam milidetik.
 const ALLOWED_DAYS = [7, 30, 90]
 const DAY_MS = 86_400_000
-const WIB_OFFSET_MS = 7 * 3_600_000
+// Nama zona waktu WIB dalam bentuk yang bisa dipakai langsung di kueri SQL.
+const WIB_TZ_SQL = Prisma.raw(`'${WIB_TZ}'`)
 
+// Bentuk satu baris hasil kueri ringkasan harian.
 interface DayRow {
-  day: string               // YYYY-MM-DD (WIB)
+  day: string
   samples: number
   running: number
   tvoc_sum: number | null
@@ -17,37 +22,27 @@ interface DayRow {
   dust_sum: number | null
   dust_n: number
   dust_max: number | null
-  dust_idle: number | null    // nilai diam debu harian, hanya dari data mentah
-  dust_max_raw: number | null // puncak debu dari data mentah saja
+  dust_idle: number | null
+  dust_max_raw: number | null
   temp_sum: number | null
   rh_sum: number | null
-  temp_n: number            // data yang punya nilai suhu (SHT31 bisa gagal baca)
+  temp_n: number
   rh_n: number
   aman: number
   waspada: number
   berbahaya: number
 }
 
+// Pembantu untuk menghitung jam operasi dan membulatkan angka ke satu desimal.
 const hoursOf = (samples: number) => Number((samples * SAMPLE_INTERVAL_SEC / 3600).toFixed(2))
 const round1  = (v: number | null) => (v === null ? null : Number(v.toFixed(1)))
 
-/** "YYYY-MM-DD" hari ini dalam WIB, digeser `offsetDays` hari. */
+// Menghasilkan tanggal WIB hari ini yang bisa digeser beberapa hari.
 function wibDate(offsetDays = 0): string {
-  return new Date(Date.now() + WIB_OFFSET_MS + offsetDays * DAY_MS).toISOString().slice(0, 10)
+  return wibYmd(new Date(Date.now() + offsetDays * DAY_MS))
 }
 
-/**
- * Tren harian satu alat (dipakai halaman Tren). Hari dihitung dalam WIB.
- * Data ≤ masa retensi diambil dari sensor_logs, yang lebih lama dari sensor_hourly (hasil retensi),
- * lalu digabung per hari — jadi rentang 90 hari tetap utuh walaupun melewati batas retensi.
- * Rata-rata ditimbang dengan jumlah sampel. Durasi = jumlah sampel × interval kirim (5 detik).
- *
- * Kenaikan debu di tren memakai nilai diam HARIAN: median debu saat duty kipas ≤ 30 % sepanjang hari,
- * lalu puncak kenaikan = puncak debu mentah − nilai diam itu. Ini berbeda dari dashboard, yang memakai
- * jendela 10 menit per sampel (lib/dust.ts). Hari yang sudah diringkas per jam (sensor_hourly) tidak
- * menyimpan sampel per 5 detik, jadi tidak punya nilai ini (null). Hari yang sebagian sudah diringkas
- * hanya memakai bagian yang masih mentah.
- */
+// Menghitung tren harian satu alat selama 7, 30, atau 90 hari untuk halaman tren.
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const deviceId = searchParams.get('device_id')
@@ -59,7 +54,7 @@ export async function GET(req: NextRequest) {
   }
 
   const firstDay = wibDate(-(days - 1))
-  const fromIso  = `${firstDay}T00:00:00+07:00`
+  const fromIso  = `${firstDay}T00:00:00${WIB_OFFSET}`
 
   try {
     const device = await prisma.devices.findUnique({
@@ -70,7 +65,7 @@ export async function GET(req: NextRequest) {
 
     const rows = await prisma.$queryRaw<DayRow[]>`
       WITH raw AS (
-        SELECT (recorded_at AT TIME ZONE 'Asia/Jakarta')::date AS day,
+        SELECT (recorded_at AT TIME ZONE ${WIB_TZ_SQL})::date AS day,
                COUNT(*)                                            AS samples,
                COUNT(*) FILTER (WHERE fan_duty_percent > 0)        AS running,
                SUM(COALESCE(tvoc_kalman_ppb, tvoc_raw_ppb))        AS tvoc_sum,
@@ -93,7 +88,7 @@ export async function GET(req: NextRequest) {
         GROUP BY 1
       ),
       hourly AS (
-        SELECT (hour_start AT TIME ZONE 'Asia/Jakarta')::date AS day,
+        SELECT (hour_start AT TIME ZONE ${WIB_TZ_SQL})::date AS day,
                SUM(samples)                                       AS samples,
                SUM(fan_running_samples)                           AS running,
                SUM(tvoc_avg_ppb * samples)                        AS tvoc_sum,
@@ -139,7 +134,6 @@ export async function GET(req: NextRequest) {
 
     const byDay = new Map(rows.map(r => [r.day, r]))
 
-    // Semua hari dalam rentang tetap muncul; hari tanpa data bernilai 0/null supaya grafik menampilkan celah
     const data = Array.from({ length: days }, (_, i) => {
       const date = wibDate(-(days - 1) + i)
       const r = byDay.get(date)
@@ -169,7 +163,6 @@ export async function GET(req: NextRequest) {
       }
     })
 
-    // Ringkasan periode
     const sum = (f: (d: typeof data[number]) => number) => Number(data.reduce((a, d) => a + f(d), 0).toFixed(2))
     const totalSamples = rows.reduce((a, r) => a + r.samples, 0)
     const tvocSum = rows.reduce((a, r) => a + (r.tvoc_sum ?? 0), 0)

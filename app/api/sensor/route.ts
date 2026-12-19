@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse, after } from 'next/server'
 import type { Prisma, sensor_logs } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { requireUser } from '@/lib/auth'
+import { requireUser, type SessionUser } from '@/lib/auth'
+import { logActivity } from '@/lib/activity'
 import { ALERT_COOLDOWN_MS, shouldNotify } from '@/lib/sensor'
 import { isUuid, parseSensorPayload } from '@/lib/validation'
 import { sendWarningEmail } from '@/lib/email'
@@ -9,18 +10,19 @@ import { buildSensorLogXlsx } from '@/lib/export-xlsx'
 import { safeEqual } from '@/lib/secure-compare'
 import { parseRange } from '@/lib/range'
 import { dustRiseForLogs, type DustRise } from '@/lib/dust'
+import { wibYmd } from '@/lib/wib'
 
+// Batas jumlah data per halaman, per permintaan, dan per ekspor Excel.
 const PAGE_SIZE      = 50
 const DEFAULT_LIMIT  = 30
 const MAX_LIMIT      = 100
 const EXPORT_MAX_ROWS = 50_000
-const WIB_OFFSET_MS   = 7 * 3600 * 1000
-const XLSX_MIME       = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+const XLSX_MIME      = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
-// Ekspor sampai 50.000 baris bisa butuh beberapa detik
+// Memberi waktu hingga 60 detik karena ekspor Excel yang besar bisa lama.
 export const maxDuration = 60
 
-// dust_outlet_ugm3 tetap nilai mentah dari sensor; nilai diam dan kenaikan dihitung di lib/dust.ts
+// Mengubah satu baris log dari database menjadi bentuk yang dikirim ke halaman web.
 const mapLog = (log: sensor_logs, rise?: DustRise) => ({
   id: log.id.toString(),
   device_id: log.device_id,
@@ -39,28 +41,28 @@ const mapLog = (log: sensor_logs, rise?: DustRise) => ({
   recorded_at: log.recorded_at,
 })
 
+// Bentuk jawaban galat yang dipakai berulang di file ini.
 const badRequest = (error: string) => NextResponse.json({ error }, { status: 400 })
 const serverError = (err: unknown) => {
   console.error('[sensor]', err)
   return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
 }
 
-/** Bilangan bulat positif dari query string; null kalau tidak valid. */
+// Membaca bilangan bulat positif dari alamat permintaan, atau null kalau tidak valid.
 function parsePositiveInt(v: string): number | null {
   return /^\d+$/.test(v) && Number(v) >= 1 ? Number(v) : null
 }
 
-/** "20261016" — tanggal dalam WIB (UTC+7, tanpa DST), untuk nama file. */
-function wibDateCompact(d: Date): string {
-  return new Date(d.getTime() + WIB_OFFSET_MS).toISOString().slice(0, 10).replace(/-/g, '')
-}
+// Menulis tanggal WIB tanpa tanda hubung untuk nama file Excel.
+const wibDateCompact = (d: Date) => wibYmd(d).replace(/-/g, '')
 
-/** Rentang from/to (lib/range.ts), atau respons 400 yang langsung bisa dikembalikan. */
+// Membaca rentang tanggal dari permintaan, atau langsung memberi jawaban galat kalau salah.
 function rangeOrError(fromParam: string | null, toParam: string | null) {
   const range = parseRange(fromParam, toParam)
   return range.ok ? range : badRequest(range.error)
 }
 
+// Mengambil data sensor untuk dashboard, halaman log per halaman, atau ekspor Excel.
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const device_id = searchParams.get('device_id')
@@ -69,18 +71,16 @@ export async function GET(req: NextRequest) {
   if (device_id !== null && !isUuid(device_id)) return badRequest('device_id harus UUID')
 
   try {
-    // Ekspor Excel wajib login; mode lain (dashboard, halaman log) tetap publik
     const format = searchParams.get('format')
     if (format !== null) {
       if (format !== 'xlsx') return badRequest('format harus xlsx')
-      const user = await requireUser(req, ['pengelola'])
+      const user = await requireUser(req)
       if (user instanceof NextResponse) return user
-      return await exportXlsx(device_id, searchParams.get('from'), searchParams.get('to'))
+      return await exportXlsx(user, device_id, searchParams.get('from'), searchParams.get('to'))
     }
 
     const where = device_id ? { device_id } : undefined
 
-    // Mode pagination — dipakai halaman logs (opsional difilter rentang from/to)
     if (pageParam !== null) {
       const page = parsePositiveInt(pageParam)
       if (page === null) return badRequest('page harus bilangan bulat ≥ 1')
@@ -111,7 +111,6 @@ export async function GET(req: NextRequest) {
       })
     }
 
-    // Mode terbaru — dipakai dashboard
     const limitParam = searchParams.get('limit')
     const limit = limitParam === null ? DEFAULT_LIMIT : parsePositiveInt(limitParam)
     if (limit === null) return badRequest(`limit harus bilangan bulat 1–${MAX_LIMIT}`)
@@ -130,7 +129,8 @@ export async function GET(req: NextRequest) {
   }
 }
 
-async function exportXlsx(device_id: string | null, fromParam: string | null, toParam: string | null) {
+// Membuat file Excel data satu alat lalu mencatat ekspor itu di riwayat aktivitas.
+async function exportXlsx(user: SessionUser, device_id: string | null, fromParam: string | null, toParam: string | null) {
   if (!device_id) return badRequest('device_id wajib diisi untuk ekspor Excel')
 
   const range = rangeOrError(fromParam, toParam)
@@ -168,10 +168,15 @@ async function exportXlsx(device_id: string | null, fromParam: string | null, to
   const rises = await dustRiseForLogs(logs)
   const xlsx = await buildSensorLogXlsx(logs, device.device_name, rises)
 
-  // Contoh: epen-meja-1-20261021-20261021.xlsx
   const slug = device.device_name.toLowerCase().replace(/^epen\s*/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
   const datePart = (d: Date | null) => (d ? wibDateCompact(d) : 'all')
   const filename = `epen-${slug || device_id.slice(0, 8)}-${datePart(from)}-${datePart(to)}.xlsx`
+
+  await logActivity(user, 'logs.export', device.device_name, {
+    from: from?.toISOString() ?? null,
+    to:   to?.toISOString() ?? null,
+    exported_rows: logs.length,
+  })
 
   return new NextResponse(new Uint8Array(xlsx), {
     headers: {
@@ -182,13 +187,13 @@ async function exportXlsx(device_id: string | null, fromParam: string | null, to
   })
 }
 
+// Menerima data sensor yang dikirim alat lalu menyimpannya dan mengirim email peringatan bila perlu.
 export async function POST(req: NextRequest) {
   const expectedKey = process.env.API_KEY
   if (!expectedKey) {
     console.error('[sensor] API_KEY belum diset di server — semua kiriman ditolak')
     return NextResponse.json({ error: 'API_KEY belum diset di server' }, { status: 500 })
   }
-  // Perbandingan waktu-konstan: API key tidak bisa ditebak dari lamanya respons
   const apiKey = req.headers.get('x-api-key')
   if (!apiKey || !safeEqual(apiKey, expectedKey)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -209,37 +214,25 @@ export async function POST(req: NextRequest) {
   const ref = parsed.device
 
   try {
-    const device = await prisma.devices.findUnique({
-      where: 'mac_address' in ref ? { mac_address: ref.mac_address } : { id: ref.device_id },
-    })
+    const device = await prisma.devices.findUnique({ where: { mac_address: ref.mac_address } })
     if (!device || !device.is_active) {
-      if ('mac_address' in ref) {
-        console.warn(`[sensor] MAC belum terdaftar atau nonaktif: ${ref.mac_address}`)
-        // MAC yang benar-benar baru dicatat supaya muncul di halaman Kelola Alat ("Alat baru terdeteksi")
-        if (!device) {
-          await prisma.unregistered_macs.upsert({
-            where:  { mac_address: ref.mac_address },
-            update: { last_seen_at: new Date(), attempts: { increment: 1 } },
-            create: { mac_address: ref.mac_address },
-          })
-        }
-        return NextResponse.json(
-          { error: 'MAC belum terdaftar atau alat tidak aktif', mac_address: ref.mac_address },
-          { status: 404 }
-        )
+      console.warn(`[sensor] MAC belum terdaftar atau nonaktif: ${ref.mac_address}`)
+      if (!device) {
+        await prisma.unregistered_macs.upsert({
+          where:  { mac_address: ref.mac_address },
+          update: { last_seen_at: new Date(), attempts: { increment: 1 } },
+          create: { mac_address: ref.mac_address },
+        })
       }
       return NextResponse.json(
-        { error: 'Device tidak ditemukan atau tidak aktif', device_id: ref.device_id },
+        { error: 'MAC belum terdaftar atau alat tidak aktif', mac_address: ref.mac_address },
         { status: 404 }
       )
     }
 
-    // Status berasal dari fuzzy di ESP32 — disimpan apa adanya
     const log = await prisma.sensor_logs.create({ data: { ...p, device_id: device.id } })
 
     if (shouldNotify(p.air_status)) {
-      // Klaim slot alert secara atomic: kondisi cooldown/eskalasi ada di WHERE,
-      // jadi dari beberapa request bersamaan hanya satu yang mendapat count === 1.
       const now = new Date()
       const { count } = await prisma.devices.updateMany({
         where: {
@@ -254,7 +247,6 @@ export async function POST(req: NextRequest) {
       })
 
       if (count === 1) {
-        // Dikirim setelah respons selesai supaya ESP32 tidak menunggu SMTP.
         after(async () => {
           try {
             await sendWarningEmail({

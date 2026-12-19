@@ -1,34 +1,29 @@
-// Jalankan retensi data secara manual (logikanya di lib/retention.ts, sama dengan cron harian).
-// Di Production retensi berjalan otomatis lewat Vercel Cron → GET /api/cron/retention.
-//
-//   npm run db:retention -- --dry-run     # hanya tampilkan apa yang akan diproses
-//   npm run db:retention                  # jalankan dengan RAW_RETENTION_DAYS dari lib/sensor.ts
-//   npm run db:retention -- --days=0      # untuk pengujian: ringkas semua jam yang sudah lewat
-
 import { prisma } from '../lib/prisma'
 import { RAW_RETENTION_DAYS } from '../lib/sensor'
 import { runRetention } from '../lib/retention'
+import { toWibWallClock } from '../lib/wib'
+import { parseArgs } from './lib/args'
 
-const HOUR_MS = 3_600_000
-
-function parseArgs() {
-  const args    = process.argv.slice(2)
-  const dryRun  = args.includes('--dry-run')
-  const daysArg = args.find(a => a.startsWith('--days='))?.split('=')[1]
+// Membaca opsi perintah untuk mode uji coba dan jumlah hari penyimpanan.
+function retentionOptions() {
+  const args   = parseArgs()
+  const dryRun = 'dry-run' in args
 
   let days = RAW_RETENTION_DAYS
-  if (daysArg !== undefined) {
-    if (!/^\d+$/.test(daysArg)) throw new Error('--days harus bilangan bulat ≥ 0')
-    days = Number(daysArg)
+  if (args.days !== undefined) {
+    if (!/^\d+$/.test(args.days)) throw new Error('--days harus bilangan bulat ≥ 0')
+    days = Number(args.days)
   }
   return { dryRun, days }
 }
 
+// Menulis waktu dalam format jam WIB.
 const fmtWib = (d: Date | null) =>
-  d ? new Date(d.getTime() + 7 * HOUR_MS).toISOString().slice(0, 16).replace('T', ' ') + ' WIB' : '—'
+  d ? toWibWallClock(d).toISOString().slice(0, 16).replace('T', ' ') + ' WIB' : '—'
 
+// Menjalankan retensi data secara manual dari terminal lalu menampilkan hasilnya.
 async function main() {
-  const r = await runRetention(parseArgs())
+  const r = await runRetention(retentionOptions())
 
   console.log(`Retensi data mentah : ${r.days} hari`)
   console.log(`Batas (cutoff)      : ${fmtWib(r.cutoff)}`)
@@ -46,6 +41,7 @@ async function main() {
   }
 }
 
+// Menjalankan perintah retensi data.
 main()
   .catch(err => {
     console.error(err instanceof Error ? err.message : err)

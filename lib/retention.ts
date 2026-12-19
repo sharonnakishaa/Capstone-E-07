@@ -1,32 +1,29 @@
-// Retensi data: ringkas sensor_logs yang lebih tua dari batas retensi ke sensor_hourly, lalu hapus.
-// Dipakai oleh scripts/retention.ts (manual) dan GET /api/cron/retention (Vercel Cron harian).
-// Ringkas dan hapus berjalan dalam satu transaksi, jadi tidak ada data yang hilang tanpa ringkasan.
-// Aman dijalankan berulang kali.
-
 import { prisma } from './prisma'
 import { RAW_RETENTION_DAYS } from './sensor'
 
+// Lama satu jam dalam milidetik.
 const HOUR_MS = 3_600_000
 
+// Hasil satu kali proses retensi data.
 export interface RetentionResult {
   days: number
   dry_run: boolean
-  cutoff: Date           // dibulatkan ke awal jam; log sebelum ini yang diproses
-  row_count: number      // log mentah yang melewati masa retensi
-  hours: number          // jumlah ringkasan per jam (device × jam) yang akan/telah ditulis
+  cutoff: Date
+  row_count: number
+  hours: number
   oldest: Date | null
   newest: Date | null
-  summarized: number     // baris sensor_hourly yang ditulis/digabung (0 kalau dry run)
-  deleted: number        // log mentah yang dihapus (0 kalau dry run)
+  summarized: number
+  deleted: number
   duration_ms: number
 }
 
+// Meringkas data mentah yang sudah lama menjadi data per jam lalu menghapus data mentahnya.
 export async function runRetention(
   { days = RAW_RETENTION_DAYS, dryRun = false }: { days?: number; dryRun?: boolean } = {}
 ): Promise<RetentionResult> {
   const started = Date.now()
 
-  // Dibulatkan ke awal jam supaya hanya jam yang lengkap yang diringkas.
   const cutoff = new Date(Math.floor((Date.now() - days * 24 * HOUR_MS) / HOUR_MS) * HOUR_MS)
   const cutoffIso = cutoff.toISOString()
 
@@ -43,9 +40,6 @@ export async function runRetention(
     return { ...base, summarized: 0, deleted: 0, duration_ms: Date.now() - started }
   }
 
-  // Kalau jam yang sama sudah pernah diringkas, hasilnya digabung (jumlah ditambah, rata-rata
-  // ditimbang dengan jumlah sampel). Dalam pemakaian normal ini tidak terjadi karena recorded_at
-  // diisi server, tapi tetap ditangani supaya tidak ada sampel yang hilang.
   const summarize = prisma.$executeRaw`
     INSERT INTO sensor_hourly (
       device_id, hour_start, samples, fan_running_samples,

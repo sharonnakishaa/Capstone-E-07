@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700;800&family=Playfair+Display+SC:wght@700;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/epen.css">
 <style>
+  /* Gaya dasar halaman tren, termasuk tata letak isi dan pemilih alat di bilah atas. */
   [hidden]{display:none!important}
   .back-btn{margin-left:auto}
 
@@ -23,7 +24,7 @@
   .device-select option{background:var(--surface);color:var(--text)}
   .select-chevron{position:absolute;right:12px;pointer-events:none;color:var(--text-strong)}
 
-  /* KEPALA HALAMAN */
+  /* Judul halaman beserta tombol pilihan rentang 7, 30, atau 90 hari. */
   .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
   .page-head .h-title{font-size:30px}
   .page-sub{font-size:14px;color:var(--muted);margin-top:6px}
@@ -33,7 +34,7 @@
   .range button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
   .range button:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
 
-  /* RINGKASAN */
+  /* Kotak ringkasan angka untuk periode yang dipilih. */
   .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
   .tile{display:flex;flex-direction:column;gap:6px}
   .tile-label{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -41,7 +42,7 @@
   .tile-value small{font-size:13px;font-weight:600;color:var(--muted);margin-left:4px}
   .tile-note{font-size:12.5px;color:var(--muted)}
 
-  /* GRAFIK */
+  /* Gaya grafik harian, keterangan warna, dan kotak info saat grafik disentuh. */
   .charts{display:grid;grid-template-columns:1fr 1fr;gap:24px}
   .charts .wide{grid-column:1/-1}
   .chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 16px;flex-wrap:wrap;margin-bottom:14px}
@@ -60,9 +61,11 @@
   .tip-key{display:inline-flex;align-items:center;gap:6px}
   .tip-key i{width:9px;height:9px;border-radius:2px;display:inline-block}
 
+  /* Catatan kaki dan pesan kesalahan. */
   .note{font-size:12.5px;color:var(--muted);line-height:1.5}
   .msg{padding:10px 12px;border-radius:8px;font-size:13.5px;font-weight:600;background:var(--err-bg);border:2px solid var(--err-border);color:var(--err-text)}
 
+  /* Penyesuaian tampilan untuk layar sedang dan layar sempit. */
   @media (max-width:1000px){
     .tiles{grid-template-columns:repeat(2,1fr)}
     .charts{grid-template-columns:1fr}
@@ -79,10 +82,12 @@
     .chart-wrap{height:220px}
   }
 </style>
+<script src="/epen.js"></script>
 <script src="/auth.js"></script>
 </head>
 <body>
 
+<!-- Bilah atas berisi logo, pemilih alat, tombol kembali, tombol akun, dan tombol tema. -->
 <header class="topbar">
   <a class="brand" href="/lab.html" aria-label="EPEN — Ringkasan Lab">
     <span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(45 12 12)"><rect x="9.5" y="0.5" width="5" height="9" rx="2"/><path d="M12 9.5v5.5"/><path d="M10.6 15h2.8L12 20.5z"/></g><path d="M2.5 21.5h6"/><path d="M3.5 12.5c-1.2-1.4 1.2-2.6 0-4M7 9c-1.2-1.4 1.2-2.6 0-4"/></svg></span>
@@ -107,6 +112,7 @@
 </header>
 
 <main>
+  <!-- Judul halaman dan tombol pilihan rentang hari. -->
   <div class="page-head">
     <div>
       <div class="h-title">Tren Jangka Panjang</div>
@@ -119,8 +125,10 @@
     </div>
   </div>
 
+  <!-- Tempat pesan kesalahan. -->
   <div class="msg" id="errorMsg" role="alert" hidden></div>
 
+  <!-- Empat kotak ringkasan untuk periode yang dipilih. -->
   <section class="tiles" aria-label="Ringkasan periode">
     <div class="card tile">
       <span class="tile-label">Alat menyala</span>
@@ -144,6 +152,7 @@
     </div>
   </section>
 
+  <!-- Tiga grafik harian, yaitu durasi status, TVOC, dan debu outlet. -->
   <section class="charts">
     <article class="card wide">
       <div class="chart-head">
@@ -182,42 +191,27 @@
     </article>
   </section>
 
+  <!-- Penjelasan cara menghitung durasi dan asal data. -->
   <p class="note">Durasi dihitung dari jumlah data × 5 detik (interval kirim alat), jadi jam saat alat mati atau offline tidak terhitung. Data 60 hari terakhir berasal dari log mentah; data yang lebih lama berasal dari ringkasan per jam hasil retensi. Hari dihitung dalam WIB.</p>
 </main>
 
 <script>
-/* THEME */
-(function(){
-  const root=document.documentElement,btn=document.getElementById('themeToggle');
-  const MOON=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg>`;
-  const SUN=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
-  function apply(t){
-    root.dataset.theme=t;btn.innerHTML=t==='light'?MOON:SUN;
-    try{localStorage.setItem('epen-theme',t)}catch(e){}
-    if(window.CFG&&window._trend) renderAll(window._trend);
-  }
-  btn.addEventListener('click',()=>apply(root.dataset.theme==='light'?'dark':'light'));
-  const saved=(()=>{try{return localStorage.getItem('epen-theme')}catch(e){return null}})();
-  apply(saved==='dark'?'dark':'light');
-})();
+// Menggambar ulang grafik ketika tema berganti supaya warnanya ikut berubah.
+onThemeChange(()=>{ if(window.CFG&&window._trend) renderAll(window._trend); });
 
-/* HELPERS */
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const cssVar=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const isLight=()=>document.documentElement.dataset.theme==='light';
-const statusColor=k=>isLight()?CFG.statuses[k].text_light:CFG.statuses[k].color;
-function fmtNum(v,d=0){return v==null?'—':Number(v).toLocaleString('id-ID',{minimumFractionDigits:0,maximumFractionDigits:d});}
+// Menulis jumlah jam dalam bentuk jam dan menit yang mudah dibaca.
 function fmtHours(h){
   if(h==null) return '—';
   if(h<1) return `${fmtNum(h*60)} mnt`;
-  return `${fmtNum(h,1)} jam`;
+  return `${fmtNum(h,1,0)} jam`;
 }
+// Nama bulan singkat dan pembuat label tanggal untuk grafik.
 const MONTHS=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 function fmtDay(iso,long){const [y,m,d]=iso.split('-').map(Number);return long?`${d} ${MONTHS[m-1]} ${y}`:`${d}/${m}`;}
+// Status yang ditampilkan di grafik durasi.
 const STATUS_KEYS=['AMAN','WASPADA','BERBAHAYA'];
 
-/* CONFIG */
+// Mengambil pengaturan dari server sebelum grafik digambar.
 window.CFG=null;
 async function loadConfig(){
   const res=await fetch('/api/config');
@@ -225,7 +219,7 @@ async function loadConfig(){
   window.CFG=await res.json();
 }
 
-/* KERANGKA GRAFIK HARIAN — sumbu, grid, label tanggal, area hover per hari */
+// Menggambar kerangka grafik harian, yaitu sumbu, garis bantu, dan label tanggal.
 function frame(wrap,n,yMax,unit){
   const W=wrap.clientWidth||600, H=wrap.clientHeight||260;
   const pad={t:22,r:10,b:26,l:46};
@@ -234,26 +228,26 @@ function frame(wrap,n,yMax,unit){
   const yAt=v=>pad.t+(1-v/yMax)*(H-pad.t-pad.b);
   const grid=cssVar('--border-soft'), axis=cssVar('--muted-2');
   const ticks=niceTicks(yMax);
-  const gridSvg=ticks.map(v=>{const y=yAt(v).toFixed(1);return `<line x1="${pad.l}" x2="${W-pad.r}" y1="${y}" y2="${y}" stroke="${grid}"/><text x="${pad.l-8}" y="${y}" text-anchor="end" dominant-baseline="middle" fill="${axis}" font-family="JetBrains Mono" font-size="10.5">${fmtNum(v,1)}</text>`;}).join('')
+  const gridSvg=ticks.map(v=>{const y=yAt(v).toFixed(1);return `<line x1="${pad.l}" x2="${W-pad.r}" y1="${y}" y2="${y}" stroke="${grid}"/><text x="${pad.l-8}" y="${y}" text-anchor="end" dominant-baseline="middle" fill="${axis}" font-family="JetBrains Mono" font-size="10.5">${fmtNum(v,1,0)}</text>`;}).join('')
     +`<text x="${pad.l-8}" y="${pad.t-10}" text-anchor="end" fill="${axis}" font-family="JetBrains Mono" font-size="9.5" font-style="italic">${unit}</text>`;
-  // Label tanggal: sebanyak yang muat (±56px per label)
   const every=Math.max(1,Math.ceil(n/Math.max(1,Math.floor((W-pad.l-pad.r)/56))));
   return {W,H,pad,band,xAt,yAt,gridSvg,
     xLabels:days=>days.map((d,i)=>{
       if(i%every!==(n-1)%every) return '';
-      // Label di dekat tepi kanan diratakan kanan supaya tidak terpotong
       const x=xAt(i), edge=x>W-24;
       return `<text x="${(edge?W-2:x).toFixed(1)}" y="${H-8}" text-anchor="${edge?'end':'middle'}" fill="${axis}" font-family="JetBrains Mono" font-size="10.5">${fmtDay(d.date)}</text>`;
     }).join('')};
 }
+// Memilih angka bulat yang rapi untuk garis bantu sumbu tegak.
 function niceTicks(max){
   const raw=max/4, mag=Math.pow(10,Math.floor(Math.log10(raw||1)));
   const step=[1,2,2.5,5,10].map(m=>m*mag).find(s=>s>=raw)||raw;
   return Array.from({length:Math.floor(max/step)+1},(_,i)=>+(i*step).toFixed(6));
 }
+// Memberi ruang di atas nilai tertinggi supaya grafik tidak menempel ke tepi.
 function niceMax(v,min){return Math.max(min,v*1.15);}
 
-/** Pasang tooltip + sorotan hari pada grafik. */
+// Menampilkan kotak info dan sorotan hari saat grafik disentuh atau dilewati tetikus.
 function attachHover(wrap,f,n,html){
   const hl=wrap.querySelector('.hl'), tip=document.createElement('div');
   tip.className='tip'; tip.hidden=true; wrap.appendChild(tip);
@@ -267,10 +261,11 @@ function attachHover(wrap,f,n,html){
   wrap.onpointermove=e=>show(e.clientX-wrap.getBoundingClientRect().left);
   wrap.onpointerleave=()=>{tip.hidden=true;hl.setAttribute('opacity','0');};
 }
+// Pembuat sorotan hari dan baris isi kotak info grafik.
 const hlRect=f=>`<rect class="hl" x="0" y="${f.pad.t}" width="${f.band.toFixed(1)}" height="${(f.H-f.pad.t-f.pad.b).toFixed(1)}" fill="${cssVar('--accent-soft')}" opacity="0"/>`;
 const tipRow=(key,color,val)=>`<div class="tip-row"><span class="tip-key">${color?`<i style="background:${color}"></i>`:''}${key}</span><b>${val}</b></div>`;
 
-/* GRAFIK 1 — durasi status per hari (batang bertumpuk) */
+// Menggambar grafik batang bertumpuk berisi lama setiap status per hari.
 function renderStatus(days){
   const wrap=$('statusChart'), n=days.length;
   $('statusLegend').innerHTML=STATUS_KEYS.map(k=>`<span class="legend-pill" style="color:${statusColor(k)}"><span class="sw box"></span><span style="color:var(--muted)">${esc(CFG.statuses[k].label)}</span></span>`).join('');
@@ -295,8 +290,7 @@ function renderStatus(days){
   });
 }
 
-/* GRAFIK 2 — TVOC harian (puncak = batang pudar, rata-rata = garis).
-   Titik per hari hanya digambar kalau lebar per hari ≥ 8px; di rentang panjang/layar sempit cukup garisnya. */
+// Menggambar grafik TVOC harian berupa batang puncak dan garis rata-rata.
 function renderTvoc(days){
   const wrap=$('tvocChart'), n=days.length;
   if(!days.some(d=>d.tvoc_avg_ppb!=null)){wrap.innerHTML='<div class="chart-empty">Belum ada data TVOC pada rentang ini</div>';return;}
@@ -304,7 +298,6 @@ function renderTvoc(days){
   const f=frame(wrap,n,niceMax(Math.max(...days.map(d=>d.tvoc_max_ppb??0)),50),'ppb');
   const bw=Math.max(2,Math.min(22,f.band*0.55));
   const peaks=days.map((d,i)=>d.tvoc_max_ppb==null?'':`<rect x="${(f.xAt(i)-bw/2).toFixed(1)}" y="${f.yAt(d.tvoc_max_ppb).toFixed(1)}" width="${bw.toFixed(1)}" height="${(f.yAt(0)-f.yAt(d.tvoc_max_ppb)).toFixed(1)}" rx="2" fill="${series}" opacity="0.18"/>`).join('');
-  // Garis rata-rata terputus di hari tanpa data (tidak dihubungkan melewati celah)
   let path='', pen=false;
   days.forEach((d,i)=>{
     if(d.tvoc_avg_ppb==null){pen=false;return;}
@@ -320,10 +313,7 @@ function renderTvoc(days){
   });
 }
 
-/* GRAFIK 3 — debu outlet harian.
-   Garis utama = puncak KENAIKAN debu per hari (puncak mentah − nilai diam harian, dihitung server).
-   Hari yang sudah diringkas per jam tidak punya nilai ini; kalau satu rentang pun tidak ada,
-   grafik kembali ke rata-rata nilai mentah (yang memuat offset sensor ±50 µg/m³). */
+// Menggambar grafik debu outlet harian berupa kenaikan debu di atas nilai diamnya.
 function renderDust(days){
   const wrap=$('dustChart'), n=days.length, series=cssVar('--series');
   const hasRise=days.some(d=>d.dust_rise_max_ugm3!=null);
@@ -340,11 +330,10 @@ function renderDust(days){
     if(d[key]==null){pen=false;return;}
     path+=`${pen?'L':'M'}${f.xAt(i).toFixed(1)} ${f.yAt(d[key]).toFixed(1)} `; pen=true;
   });
-  // Titik tetap digambar di layar sempit kalau hanya ada sedikit hari bernilai (garis 1 titik tidak terlihat)
   const valued=days.filter(d=>d[key]!=null).length;
   const dots=f.band<8&&valued>2?'':days.map((d,i)=>d[key]==null?'':`<circle cx="${f.xAt(i).toFixed(1)}" cy="${f.yAt(d[key]).toFixed(1)}" r="3.5" fill="${cssVar('--surface')}" stroke="${series}" stroke-width="2"/>`).join('');
   wrap.innerHTML=`<svg viewBox="0 0 ${f.W} ${f.H}" preserveAspectRatio="none" role="img" aria-label="${hasRise?'Puncak kenaikan debu outlet harian':'Rata-rata debu outlet mentah harian'}">${hlRect(f)}${f.gridSvg}<path d="${path}" fill="none" stroke="${series}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}${f.xLabels(days)}</svg>`;
-  const ug=v=>v==null?'—':fmtNum(v,1)+' µg/m³';
+  const ug=v=>v==null?'—':fmtNum(v,1,0)+' µg/m³';
   attachHover(wrap,f,n,i=>{
     const d=days[i];
     return `<div class="tip-date">${fmtDay(d.date,true)}</div>`
@@ -354,7 +343,7 @@ function renderDust(days){
   });
 }
 
-/* RINGKASAN */
+// Mengisi kotak ringkasan periode.
 function renderSummary(t){
   const s=t.summary, pct=h=>s.active_hours?` (${fmtNum(h/s.active_hours*100)}% waktu menyala)`:'';
   $('pageSub').textContent=`${t.device.device_name} — ${t.device.location} · ${fmtDay(t.from,true)} s.d. ${fmtDay(t.to,true)}`;
@@ -371,6 +360,7 @@ function renderSummary(t){
   $('tTvocNote').textContent='TVOC Kalman, ditimbang per data';
 }
 
+// Menggambar ulang semua ringkasan dan grafik dari data tren.
 function renderAll(t){
   window._trend=t;
   renderSummary(t);
@@ -379,17 +369,19 @@ function renderAll(t){
   renderDust(t.data);
 }
 
-/* STATE & URL */
+// Alat dan rentang hari yang sedang dipilih beserta penanda permintaan terakhir.
 let currentDeviceId=null;
 let currentDays=[7,30,90].includes(Number(new URLSearchParams(location.search).get('days')))?Number(new URLSearchParams(location.search).get('days')):30;
 let reqId=0;
 
+// Menyimpan pilihan alat dan rentang hari ke alamat halaman.
 function syncUrl(){
   history.replaceState(null,'',`${location.pathname}?device=${encodeURIComponent(currentDeviceId)}&days=${currentDays}`);
   $('backLink').href=`/index.html?device=${encodeURIComponent(currentDeviceId)}`;
   document.querySelectorAll('.range button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.days)===currentDays)));
 }
 
+// Mengambil data tren dari server lalu menggambarnya.
 async function loadTrend(){
   if(!currentDeviceId) return;
   const id=++reqId;
@@ -399,7 +391,7 @@ async function loadTrend(){
     const res=await fetch(`/api/trends?device_id=${encodeURIComponent(currentDeviceId)}&days=${currentDays}`);
     const json=await res.json().catch(()=>null);
     if(!res.ok) throw new Error(json?.error??'HTTP '+res.status);
-    if(id!==reqId) return; // sudah ganti alat/rentang
+    if(id!==reqId) return;
     renderAll(json);
   }catch(e){
     console.error('[trends]',e);
@@ -408,6 +400,7 @@ async function loadTrend(){
   }
 }
 
+// Menyiapkan halaman, mengisi pilihan alat, lalu memuat tren pertama kali.
 async function init(){
   EpenAuth.renderWidget($('authWidget'));
   try{
@@ -431,6 +424,7 @@ async function init(){
     $('errorMsg').hidden=false;
   }
 }
+// Menjalankan persiapan halaman.
 init();
 </script>
 </body>

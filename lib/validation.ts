@@ -1,20 +1,21 @@
 import { StatusLabel, isAirStatus, AIR_STATUSES } from './sensor'
 
+// Pesan kesalahan untuk satu isian yang tidak valid.
 export interface FieldError {
   field: string
   message: string
 }
 
-/** Identitas alat: UUID dari tabel devices, atau MAC address ESP32 (disarankan untuk firmware). */
-export type DeviceRef = { device_id: string } | { mac_address: string }
+// Identitas alat saat mengirim data sensor, yaitu alamat MAC-nya.
+export type DeviceRef = { mac_address: string }
 
-/** Data sensor yang disimpan ke sensor_logs (tanpa identitas alat). */
+// Data sensor yang disimpan ke database.
 export interface SensorReading {
   tvoc_raw_ppb: number
   tvoc_kalman_ppb: number | null
   tvoc_baseline_ppb: number | null
   eco2_ppm: number
-  temperature_celsius: number | null // null kalau SHT31 gagal dibaca
+  temperature_celsius: number | null
   humidity_percent: number | null
   dust_outlet_ugm3: number | null
   air_status: StatusLabel
@@ -22,27 +23,31 @@ export interface SensorReading {
   fan_rpm: number | null
 }
 
+// Pola teks untuk UUID dan alamat MAC serta batas angka terbesar di database.
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const MAC_RE  = /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/
 const INT4_MAX = 2_147_483_647
 
+// Memeriksa apakah sebuah nilai berbentuk UUID.
 export function isUuid(v: unknown): v is string {
   return typeof v === 'string' && UUID_RE.test(v)
 }
 
-/** MAC dalam format kanonik "24:6F:28:AB:CD:EF" (huruf besar, titik dua), atau null kalau tidak valid. */
+// Merapikan alamat MAC ke bentuk baku, atau null kalau tidak valid.
 export function normalizeMac(v: unknown): string | null {
   if (typeof v !== 'string') return null
   const mac = v.trim().toUpperCase()
   return MAC_RE.test(mac) ? mac : null
 }
 
+// Aturan batas angka untuk satu isian sensor.
 interface NumberRule {
   min?: number
   max?: number
   integer?: boolean
 }
 
+// Menuliskan aturan batas angka sebagai teks untuk pesan kesalahan.
 function describe(rule: NumberRule): string {
   const kind = rule.integer ? 'bilangan bulat' : 'angka'
   if (rule.min !== undefined && rule.max !== undefined) return `harus ${kind} ${rule.min}–${rule.max}`
@@ -50,6 +55,7 @@ function describe(rule: NumberRule): string {
   return `harus ${kind} finite`
 }
 
+// Memeriksa apakah sebuah angka memenuhi aturan batasnya.
 function checkNumber(v: unknown, rule: NumberRule): boolean {
   if (typeof v !== 'number' || !Number.isFinite(v)) return false
   if (rule.integer && !Number.isInteger(v)) return false
@@ -58,10 +64,7 @@ function checkNumber(v: unknown, rule: NumberRule): boolean {
   return true
 }
 
-/**
- * Validasi payload POST /api/sensor. Semua field yang salah dilaporkan sekaligus.
- * Field yang tidak dikenal diabaikan (mis. fuzzy_level dari firmware lama).
- */
+// Memeriksa data yang dikirim alat dan melaporkan semua isian yang salah sekaligus.
 export function parseSensorPayload(body: unknown):
   | { ok: true; device: DeviceRef; data: SensorReading }
   | { ok: false; details: FieldError[] } {
@@ -82,26 +85,19 @@ export function parseSensorPayload(body: unknown):
     }
   }
 
-  // Identitas: tepat satu dari mac_address atau device_id
   let device: DeviceRef | null = null
-  if (has('mac_address') && has('device_id')) {
-    details.push({ field: 'mac_address', message: 'kirim salah satu saja: mac_address atau device_id' })
-  } else if (has('mac_address')) {
+  if (!has('mac_address')) {
+    details.push({ field: 'mac_address', message: 'wajib diisi' })
+  } else {
     const mac = normalizeMac(b.mac_address)
     if (mac) device = { mac_address: mac }
     else details.push({ field: 'mac_address', message: 'harus format MAC seperti 24:6F:28:AB:CD:EF' })
-  } else if (has('device_id')) {
-    if (isUuid(b.device_id)) device = { device_id: b.device_id }
-    else details.push({ field: 'device_id', message: 'harus UUID' })
-  } else {
-    details.push({ field: 'mac_address', message: 'wajib diisi (atau device_id)' })
   }
 
   required('tvoc_raw_ppb',        { min: 0 })
   optional('tvoc_kalman_ppb',     { min: 0 })
   optional('tvoc_baseline_ppb',   { min: 0 })
   required('eco2_ppm',            { min: 0 })
-  // Opsional: kalau SHT31 gagal dibaca, data TVOC & status tetap disimpan
   optional('temperature_celsius', {})
   optional('humidity_percent',    { min: 0, max: 100 })
   optional('dust_outlet_ugm3',    { min: 0 })
@@ -136,8 +132,7 @@ export function parseSensorPayload(body: unknown):
   }
 }
 
-// ─── Input kelola alat (halaman Kelola Alat) ────────────────────────────────
-
+// Isian alat dari halaman kelola alat setelah diperiksa.
 export interface DeviceInput {
   mac_address?: string
   device_name?: string
@@ -146,12 +141,25 @@ export interface DeviceInput {
   is_active?: boolean
 }
 
-const TEXT_MAX = 60
+// Panjang maksimal teks bebas seperti nama alat, lokasi, dan nama akun.
+export const TEXT_MAX = 60
 
-/**
- * Validasi input tambah/edit alat. `partial = true` untuk edit (semua field opsional);
- * saat tambah, mac_address dan device_name wajib.
- */
+// Lokasi dan jarak inlet bawaan untuk alat baru yang tidak mengisinya.
+export const DEFAULT_LOCATION = 'Lab DTETI'
+export const DEFAULT_INLET_CM = 5
+
+// Hasil pemeriksaan satu isian, berupa nilai yang sudah rapi atau pesan kesalahan.
+export type FieldResult<T> = { ok: true; value: T } | { ok: false; message: string }
+
+// Memeriksa teks bebas wajib supaya tidak kosong dan tidak terlalu panjang.
+export function parseText(v: unknown): FieldResult<string> {
+  const s = typeof v === 'string' ? v.trim() : ''
+  if (!s) return { ok: false, message: 'wajib diisi' }
+  if (s.length > TEXT_MAX) return { ok: false, message: `maksimal ${TEXT_MAX} karakter` }
+  return { ok: true, value: s }
+}
+
+// Memeriksa isian tambah atau ubah alat.
 export function parseDeviceInput(body: unknown, partial: boolean):
   | { ok: true; data: DeviceInput }
   | { ok: false; details: FieldError[] } {
@@ -171,10 +179,9 @@ export function parseDeviceInput(body: unknown, partial: boolean):
 
   for (const field of ['device_name', 'location'] as const) {
     if (!given(field) && (partial || field === 'location')) continue
-    const v = typeof b[field] === 'string' ? (b[field] as string).trim() : ''
-    if (!v) details.push({ field, message: 'wajib diisi' })
-    else if (v.length > TEXT_MAX) details.push({ field, message: `maksimal ${TEXT_MAX} karakter` })
-    else data[field] = v
+    const r = parseText(b[field])
+    if (r.ok) data[field] = r.value
+    else details.push({ field, message: r.message })
   }
 
   if (given('inlet_distance_cm')) {
@@ -195,12 +202,30 @@ export function parseDeviceInput(body: unknown, partial: boolean):
   return { ok: true, data }
 }
 
-// ─── Input kelola akun (halaman Kelola Akun) ────────────────────────────────
-
+// Pola email serta batas panjang email dan password.
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const EMAIL_MAX = 120
 export const PASSWORD_MIN = 10
 export const PASSWORD_MAX = 128
 
+// Kumpulan batas panjang isian yang juga dikirim ke halaman web.
+export const INPUT_LIMITS = {
+  password_min: PASSWORD_MIN,
+  password_max: PASSWORD_MAX,
+  email_max: EMAIL_MAX,
+  text_max: TEXT_MAX,
+}
+
+// Memeriksa dan merapikan alamat email akun.
+export function parseEmail(v: unknown): FieldResult<string> {
+  const email = typeof v === 'string' ? v.trim().toLowerCase() : ''
+  if (!email) return { ok: false, message: 'wajib diisi' }
+  if (email.length > EMAIL_MAX) return { ok: false, message: `maksimal ${EMAIL_MAX} karakter` }
+  if (!EMAIL_RE.test(email)) return { ok: false, message: 'harus alamat email yang valid' }
+  return { ok: true, value: email }
+}
+
+// Isian akun dari halaman kelola akun setelah diperiksa.
 export interface UserInput {
   email?: string
   full_name?: string
@@ -208,10 +233,7 @@ export interface UserInput {
   reset_password?: true
 }
 
-/**
- * Validasi input tambah/edit akun. `partial = true` untuk edit (full_name, is_active, reset_password);
- * saat tambah, email dan full_name wajib. Email tidak bisa diubah setelah akun dibuat.
- */
+// Memeriksa isian tambah atau ubah akun.
 export function parseUserInput(body: unknown, partial: boolean):
   | { ok: true; data: UserInput }
   | { ok: false; details: FieldError[] } {
@@ -224,19 +246,17 @@ export function parseUserInput(body: unknown, partial: boolean):
   const given = (f: string) => b[f] !== undefined
 
   if (!partial) {
-    const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : ''
-    if (!email) details.push({ field: 'email', message: 'wajib diisi' })
-    else if (!EMAIL_RE.test(email) || email.length > 120) details.push({ field: 'email', message: 'harus alamat email yang valid' })
-    else data.email = email
+    const r = parseEmail(b.email)
+    if (r.ok) data.email = r.value
+    else details.push({ field: 'email', message: r.message })
   } else if (given('email')) {
     details.push({ field: 'email', message: 'tidak bisa diubah; buat akun baru lalu nonaktifkan yang lama' })
   }
 
   if (given('full_name') || !partial) {
-    const v = typeof b.full_name === 'string' ? b.full_name.trim() : ''
-    if (!v) details.push({ field: 'full_name', message: 'wajib diisi' })
-    else if (v.length > TEXT_MAX) details.push({ field: 'full_name', message: `maksimal ${TEXT_MAX} karakter` })
-    else data.full_name = v
+    const r = parseText(b.full_name)
+    if (r.ok) data.full_name = r.value
+    else details.push({ field: 'full_name', message: r.message })
   }
 
   if (partial && given('is_active')) {
@@ -256,7 +276,7 @@ export function parseUserInput(body: unknown, partial: boolean):
   return { ok: true, data }
 }
 
-/** Pesan error untuk password baru, atau null kalau memenuhi aturan. */
+// Memeriksa password baru dan mengembalikan pesan kesalahan, atau null kalau sudah sesuai.
 export function checkNewPassword(pw: unknown): string | null {
   if (typeof pw !== 'string' || !pw) return 'Password baru wajib diisi'
   if (pw.length < PASSWORD_MIN) return `Password baru minimal ${PASSWORD_MIN} karakter`

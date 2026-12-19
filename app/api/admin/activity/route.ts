@@ -2,14 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/lib/auth'
 
+// Jumlah aktivitas yang dikirim dalam satu kali muat.
 const PAGE_SIZE = 30
 
-/**
- * Riwayat aktivitas pengelola, terbaru dulu. Paginasi kursor: ?before=<id> dari `next_before`
- * respons sebelumnya (stabil walau ada aktivitas baru masuk di antara dua klik "Muat lebih banyak").
- */
+// Mengambil riwayat aktivitas pengelola dari yang terbaru, sedikit demi sedikit setiap kali tombol muat lebih banyak ditekan.
 export async function GET(req: NextRequest) {
-  const user = await requireUser(req, ['pengelola'])
+  const user = await requireUser(req)
   if (user instanceof NextResponse) return user
 
   const before = new URL(req.url).searchParams.get('before')

@@ -7,13 +7,9 @@ import { isUuid, parseUserInput } from '@/lib/validation'
 import { USER_SELECT } from '@/lib/users'
 import { logActivity } from '@/lib/activity'
 
-/**
- * Ubah akun lain: nama, aktif/nonaktif, atau reset password (password acak baru, dikembalikan sekali).
- * Akun tidak bisa dihapus dari UI — menghapus user ikut menghapus alat yang ia daftarkan beserta semua lognya.
- * Menonaktifkan dan reset password menaikkan session_version, jadi semua sesi akun itu langsung berakhir.
- */
+// Mengubah akun pengelola lain, yaitu nama, status aktif, atau mengatur ulang password-nya.
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const actor = await requireUser(req, ['pengelola'])
+  const actor = await requireUser(req)
   if (actor instanceof NextResponse) return actor
 
   const { id } = await params
@@ -32,7 +28,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
   const { full_name, is_active, reset_password } = parsed.data
 
-  // Akun sendiri: nama boleh diubah, tapi nonaktif/reset harus lewat akun lain (atau Ganti password)
   if (id === actor.id && is_active === false) {
     return NextResponse.json({ error: 'Tidak bisa menonaktifkan akun sendiri' }, { status: 400 })
   }
@@ -44,8 +39,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const endSessions = reset_password || is_active === false
 
   try {
-    // Serializable: dua pengelola yang saling menonaktifkan bersamaan tidak boleh menyisakan nol akun aktif.
-    // Salah satu transaksi akan gagal (P2034) dan diminta mencoba lagi.
     const user = await prisma.$transaction(async tx => {
       const me = await tx.users.findUnique({ where: { id: actor.id }, select: { is_active: true } })
       if (!me?.is_active) throw new ActorInactive()
@@ -79,4 +72,5 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 }
 
+// Penanda galat ketika akun yang sedang mengubah ternyata baru saja dinonaktifkan.
 class ActorInactive extends Error {}

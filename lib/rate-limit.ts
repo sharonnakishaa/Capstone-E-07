@@ -1,29 +1,28 @@
 import { NextRequest } from 'next/server'
 import { prisma } from './prisma'
 
-// Rate limit login berbasis database (bukan memori), karena di Vercel setiap request bisa
-// ditangani instance serverless yang berbeda. Hanya percobaan GAGAL yang dihitung, dalam
-// jendela geser: kunci terbuka sendiri begitu percobaan lama keluar dari jendela.
+// Batas jumlah login gagal dan lama waktu penguncian.
 export const LOGIN_LIMIT = {
   windowMs:        15 * 60 * 1000,
-  maxPerIp:        10, // menahan tebakan password dari satu komputer/jaringan
-  maxPerEmail:     20, // menahan tebakan ke satu akun dari banyak IP
-  warnWhenLeft:    3,  // mulai beri tahu sisa percobaan saat tinggal sebanyak ini
-  keepFailuresMs:  24 * 60 * 60 * 1000, // catatan lebih lama dari ini dibersihkan cron
+  maxPerIp:        10,
+  maxPerEmail:     20,
+  warnWhenLeft:    3,
+  keepFailuresMs:  24 * 60 * 60 * 1000,
 }
 
-/** IP klien. Di Vercel, x-real-ip / x-forwarded-for diisi oleh edge Vercel (tidak bisa dipalsukan klien). */
+// Mengambil alamat IP pengirim permintaan.
 export function clientIp(req: NextRequest): string {
   return req.headers.get('x-real-ip')
     ?? req.headers.get('x-forwarded-for')?.split(',')[0].trim()
     ?? 'unknown'
 }
 
+// Hasil pemeriksaan apakah login sedang dikunci.
 export type LoginLimitCheck =
   | { blocked: false; ipLeft: number; emailLeft: number }
   | { blocked: true; retryAfterSec: number }
 
-/** Cek apakah IP atau email sedang dikunci karena terlalu banyak login gagal. */
+// Memeriksa apakah IP atau email sedang dikunci karena terlalu banyak login gagal.
 export async function checkLoginLimit(ip: string, email: string): Promise<LoginLimitCheck> {
   const since = new Date(Date.now() - LOGIN_LIMIT.windowMs)
   const [byIp, byEmail] = await Promise.all([
@@ -41,7 +40,6 @@ export async function checkLoginLimit(ip: string, email: string): Promise<LoginL
     }),
   ])
 
-  // Terkunci sampai percobaan ke-N terbaru keluar dari jendela waktu
   const unlockAt: number[] = []
   if (byIp.length >= LOGIN_LIMIT.maxPerIp) unlockAt.push(byIp[byIp.length - 1].created_at.getTime() + LOGIN_LIMIT.windowMs)
   if (byEmail.length >= LOGIN_LIMIT.maxPerEmail) unlockAt.push(byEmail[byEmail.length - 1].created_at.getTime() + LOGIN_LIMIT.windowMs)
@@ -56,27 +54,30 @@ export async function checkLoginLimit(ip: string, email: string): Promise<LoginL
   }
 }
 
+// Mencatat satu percobaan login gagal.
 export async function recordLoginFailure(ip: string, email: string) {
   await prisma.login_failures.create({ data: { ip, email } })
 }
 
-/** Login berhasil membuktikan pemilik akun: hapus catatan gagal untuk email itu. */
+// Menghapus catatan login gagal untuk satu email setelah login berhasil.
 export async function clearLoginFailures(email: string) {
   await prisma.login_failures.deleteMany({ where: { email } })
 }
 
+// Ringkasan percobaan login gagal untuk satu IP atau satu email.
 export interface FailureGroup {
-  key: string           // email atau IP
-  count: number         // percobaan gagal dalam jendela
-  limit: number         // batas untuk jenis ini
+  key: string
+  count: number
+  limit: number
   last_at: Date
   blocked: boolean
   unlock_at: Date | null
 }
 
+// Jumlah maksimum IP atau email yang ditampilkan di daftar login gagal.
 const LIST_LIMIT = 50
 
-/** Kelompokkan percobaan gagal dalam jendela per IP dan per email (halaman Kelola Akun). */
+// Mengelompokkan login gagal per IP dan per email untuk halaman kelola akun.
 export async function listLoginFailures(): Promise<{ ips: FailureGroup[]; emails: FailureGroup[] }> {
   const since = new Date(Date.now() - LOGIN_LIMIT.windowMs)
   const where = { created_at: { gte: since } }
@@ -87,7 +88,6 @@ export async function listLoginFailures(): Promise<{ ips: FailureGroup[]; emails
       orderBy: { _count: { email: 'desc' } }, take: LIST_LIMIT }),
   ])
 
-  // Waktu buka kunci sama dengan checkLoginLimit: percobaan ke-N terbaru + panjang jendela
   async function group(field: 'ip' | 'email', key: string, count: number, last: Date, limit: number): Promise<FailureGroup> {
     let unlock_at: Date | null = null
     if (count >= limit) {
@@ -109,13 +109,13 @@ export async function listLoginFailures(): Promise<{ ips: FailureGroup[]; emails
   return { ips, emails }
 }
 
-/** Buka blokir: hapus semua catatan gagal untuk satu IP atau satu email. */
+// Membuka blokir dengan menghapus semua catatan login gagal untuk satu IP atau satu email.
 export async function clearLoginFailuresFor(field: 'ip' | 'email', key: string): Promise<number> {
   const { count } = await prisma.login_failures.deleteMany({ where: field === 'ip' ? { ip: key } : { email: key } })
   return count
 }
 
-/** Dipanggil cron harian: buang catatan yang sudah tidak relevan. */
+// Membuang catatan login gagal yang sudah lama dan tidak dipakai lagi.
 export async function purgeOldLoginFailures(): Promise<number> {
   const { count } = await prisma.login_failures.deleteMany({
     where: { created_at: { lt: new Date(Date.now() - LOGIN_LIMIT.keepFailuresMs) } },

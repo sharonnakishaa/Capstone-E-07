@@ -12,11 +12,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700;800&family=Playfair+Display+SC:wght@700;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/epen.css">
 <style>
+  /* Letak tombol kembali di bilah atas. */
   .back-btn{margin-left:auto}
 
+  /* Lebar dan jarak isi halaman. */
   main{max-width:1280px;margin:0 auto;padding:32px 24px 56px}
 
-  /* TOOLBAR */
+  /* Baris judul tabel dan gaya pemilih alat di bilah atas. */
   .toolbar{display:flex;align-items:flex-end;gap:12px 16px;margin-bottom:20px;flex-wrap:wrap}
   .toolbar-title{font-size:28px}
   .toolbar-info{margin-left:auto;font-size:12.5px;color:var(--muted);font-family:var(--mono)}
@@ -27,7 +29,7 @@
   .device-select option{background:var(--surface);color:var(--text)}
   .select-chevron{position:absolute;right:12px;pointer-events:none;color:var(--text-strong)}
 
-  /* EKSPOR */
+  /* Gaya kotak rentang tanggal, ekspor Excel, hapus data, dan pesannya. */
   .export{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:16px 18px;margin-bottom:22px;background:var(--surface-2);border:2px solid var(--line);border-radius:10px}
   .export-title{font-family:var(--display);font-size:18px;font-weight:700;color:var(--text-strong);width:100%;margin-bottom:-2px}
   .btn:disabled{cursor:progress}
@@ -49,17 +51,17 @@
   .export-msg.err{display:block;background:var(--err-bg);border:2px solid var(--err-border);color:var(--err-text);font-weight:600}
   .export-msg.ok{display:block;background:var(--tint-aman);border:2px solid var(--ink-aman);color:var(--ink-aman);font-weight:600}
 
-  /* TABLE */
+  /* Lebar minimum tabel log supaya semua kolom muat. */
   table{min-width:1120px}
   td.idx{width:56px}
 
-  /* PAGINATION */
+  /* Tombol nomor halaman di bawah tabel. */
   .pagination{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:24px;flex-wrap:wrap}
   .pg-btn{min-width:40px;padding:0 10px;font-family:var(--mono);font-size:13px}
   .pg-btn.active{background:var(--accent);color:var(--on-accent)}
   .pg-sep{color:var(--muted);font-size:13px;padding:0 4px}
 
-  /* RESPONSIF */
+  /* Penyesuaian tampilan untuk layar sempit seperti ponsel. */
   @media (max-width:720px){
     .topbar{height:auto;flex-wrap:wrap;padding:12px 16px}
     .topbar .device-select-wrap{order:3;width:100%}
@@ -73,10 +75,12 @@
     .pg-btn{min-width:36px;height:36px;padding:0 8px}
   }
 </style>
+<script src="/epen.js"></script>
 <script src="/auth.js"></script>
 </head>
 <body>
 
+<!-- Bilah atas berisi logo, pemilih alat, tombol kembali, tombol akun, dan tombol tema. -->
 <header class="topbar">
   <a class="brand" href="/lab.html" aria-label="EPEN — Ringkasan Lab">
     <span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(45 12 12)"><rect x="9.5" y="0.5" width="5" height="9" rx="2"/><path d="M12 9.5v5.5"/><path d="M10.6 15h2.8L12 20.5z"/></g><path d="M2.5 21.5h6"/><path d="M3.5 12.5c-1.2-1.4 1.2-2.6 0-4M7 9c-1.2-1.4 1.2-2.6 0-4"/></svg></span>
@@ -102,6 +106,7 @@
 
 <main>
   <div class="card">
+    <!-- Judul tabel, jumlah data, dan tautan ke halaman tren. -->
     <div class="toolbar">
       <div>
         <div class="toolbar-title">Log Data Lengkap</div>
@@ -111,6 +116,7 @@
       <a href="/trends.html" class="btn-ghost" id="trendsLink">Lihat tren jangka panjang →</a>
     </div>
 
+    <!-- Formulir untuk memilih rentang tanggal data yang ditampilkan. -->
     <form class="export" id="rangeForm" novalidate>
       <div class="export-title">Rentang tanggal</div>
       <div class="field">
@@ -127,6 +133,7 @@
       <div class="export-msg" id="rangeMsg" role="status"></div>
     </form>
 
+    <!-- Tombol ekspor Excel dan hapus data yang hanya tampil untuk pengelola yang login. -->
     <div class="export" id="exportBox" hidden>
       <div class="export-title">Ekspor atau hapus data</div>
       <span class="export-note" id="exportNote">Mengunduh data yang sedang ditampilkan. Maksimal 50.000 baris per ekspor.</span>
@@ -140,11 +147,13 @@
       </button>
       <div class="export-msg" id="exportMsg" role="status"></div>
     </div>
+    <!-- Pemberitahuan bahwa ekspor Excel perlu login, untuk pengunjung yang belum masuk. -->
     <div class="export export-locked" id="exportLocked" hidden>
       <div class="export-title">Ekspor Excel</div>
       <span class="export-note">Ekspor Excel hanya untuk Pengelola Lab. <a id="exportLoginLink" href="/login.html">Masuk</a> untuk mengunduh data yang sedang ditampilkan.</span>
     </div>
 
+    <!-- Tabel log data sensor. -->
     <div class="table-scroll">
       <table>
         <thead>
@@ -169,10 +178,12 @@
       </table>
     </div>
 
+    <!-- Tombol nomor halaman tabel. -->
     <div class="pagination" id="pagination"></div>
   </div>
 </main>
 
+<!-- Jendela konfirmasi untuk menghapus data secara permanen. -->
 <dialog class="modal" id="deleteModal" aria-labelledby="deleteTitle" aria-describedby="deleteText">
   <form method="dialog">
     <div class="modal-body">
@@ -196,53 +207,29 @@
 </dialog>
 
 <script>
-/* THEME */
-(function(){
-  const root=document.documentElement,btn=document.getElementById('themeToggle');
-  const MOON=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg>`;
-  const SUN=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
-  function apply(t){root.dataset.theme=t;btn.innerHTML=t==='light'?MOON:SUN;try{localStorage.setItem('epen-theme',t)}catch(e){}}
-  btn.addEventListener('click',()=>apply(root.dataset.theme==='light'?'dark':'light'));
-  const saved=(()=>{try{return localStorage.getItem('epen-theme')}catch(e){return null}})();
-  apply(saved==='dark'?'dark':'light');
-})();
-
-/* STATE */
+// Keadaan halaman, yaitu alat yang dipilih, halaman tabel, jumlah data, dan rentang tanggal.
 const PAGE_SIZE = 50;
 let currentDeviceId = null;
 let currentPage     = 1;
 let totalPages      = 1;
 let totalRecords    = 0;
 const EXPORT_MAX_ROWS = 50000;
-// Rentang tanggal aktif (YYYY-MM-DD, WIB); string kosong = tanpa batas di sisi itu
 let rangeFrom = '';
 let rangeTo   = '';
 
-/* HELPERS */
-const $   = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function fmtNum(v, d = 0){
-  return v == null ? '—' : Number(v).toLocaleString('id-ID', {minimumFractionDigits:d, maximumFractionDigits:d});
-}
-function fmtTime(iso){
-  return new Date(iso).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',hour12:false,
-    day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
-}
-/** Tanggal hari ini di WIB, format YYYY-MM-DD (untuk nilai default input date). */
-function todayWib(){
-  return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
-}
-const isYmd   = s => /^\d{4}-\d{2}-\d{2}$/.test(s ?? '') && !isNaN(new Date(s + 'T00:00:00+07:00'));
+// Pembantu untuk menulis waktu log, memeriksa tanggal, dan menulis tanggal pendek.
+const fmtStamp = iso => fmtWib(iso, {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const isYmd   = s => /^\d{4}-\d{2}-\d{2}$/.test(s ?? '') && !isNaN(new Date(`${s}T00:00:00${WIB_OFFSET}`));
 const fmtYmd  = s => s.split('-').reverse().join('/');
 
-/** Query from/to untuk API: seluruh hari dalam WIB (UTC+7). */
+// Mengubah rentang tanggal yang dipilih menjadi awal dan akhir hari dalam WIB untuk API.
 function rangeParams() {
   const p = {};
-  if (rangeFrom) p.from = `${rangeFrom}T00:00:00+07:00`;
-  if (rangeTo)   p.to   = `${rangeTo}T23:59:59.999+07:00`;
+  if (rangeFrom) p.from = `${rangeFrom}T00:00:00${WIB_OFFSET}`;
+  if (rangeTo)   p.to   = `${rangeTo}T23:59:59.999${WIB_OFFSET}`;
   return p;
 }
-/** "16/10/2026 – 21/10/2026", "sejak 16/10/2026", "sampai 21/10/2026", atau "" (semua data). */
+// Menulis rentang tanggal yang dipilih sebagai teks yang mudah dibaca.
 function rangeLabel() {
   if (rangeFrom && rangeTo) return rangeFrom === rangeTo ? fmtYmd(rangeFrom) : `${fmtYmd(rangeFrom)} – ${fmtYmd(rangeTo)}`;
   if (rangeFrom) return `sejak ${fmtYmd(rangeFrom)}`;
@@ -250,7 +237,7 @@ function rangeLabel() {
   return '';
 }
 
-/* RENDER TABLE */
+// Mengisi tabel dengan data log satu halaman.
 function renderTable(data, page) {
   const badgeMap = {AMAN:'aman',WASPADA:'waspada',BERBAHAYA:'bahaya'};
   const offset   = (page - 1) * PAGE_SIZE;
@@ -259,7 +246,7 @@ function renderTable(data, page) {
     ? data.map((d, i) => `
         <tr>
           <td class="idx">${offset + i + 1}</td>
-          <td>${fmtTime(d.recorded_at)}</td>
+          <td>${fmtStamp(d.recorded_at)}</td>
           <td class="num dim">${fmtNum(d.tvoc_raw_ppb)}</td>
           <td class="ppm">${fmtNum(d.tvoc_kalman_ppb, 1)}</td>
           <td class="num dim">${fmtNum(d.tvoc_baseline_ppb)}</td>
@@ -274,7 +261,7 @@ function renderTable(data, page) {
     : `<tr><td colspan="12" class="empty-row">${rangeLabel() ? 'Tidak ada data pada rentang ini' : 'Tidak ada data'}</td></tr>`;
 }
 
-/* RENDER PAGINATION */
+// Membuat tombol nomor halaman di bawah tabel.
 function renderPagination() {
   const el  = $('pagination');
   if (totalPages <= 1) { el.innerHTML = ''; return; }
@@ -303,7 +290,7 @@ function renderPagination() {
     </button>`;
 }
 
-/* LOAD DATA */
+// Mengambil data log satu halaman dari server lalu menampilkannya.
 async function loadPage(page) {
   const deviceId = currentDeviceId;
   if (!deviceId) return;
@@ -318,7 +305,7 @@ async function loadPage(page) {
     const res = await fetch(`/api/sensor?${query}`);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const json = await res.json();
-    if (query !== pageQuery()) return; // sudah pindah device/halaman/rentang selama request berjalan
+    if (query !== pageQuery()) return;
 
     totalRecords = json.total;
     totalPages   = json.totalPages;
@@ -343,21 +330,21 @@ async function loadPage(page) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+// Pindah ke halaman tabel tertentu.
 function goPage(page) {
   if (page < 1 || page > totalPages) return;
   loadPage(page);
 }
 
-/* EKSPOR EXCEL */
+// Menampilkan pesan hasil ekspor, juga di jendela hapus data kalau sedang terbuka.
 function showExportMsg(text, kind) {
   const el = $('exportMsg');
   el.textContent = text;
   el.className = 'export-msg' + (kind ? ' ' + kind : '');
-  // Ekspor bisa dijalankan dari modal hapus data; pesannya juga perlu terlihat di sana
   if ($('deleteModal').open) showDeleteMsg(text, kind);
 }
 
-/** Keterangan ekspor mengikuti rentang & jumlah baris yang sedang ditampilkan. */
+// Memperbarui keterangan ekspor sesuai rentang dan jumlah data yang sedang ditampilkan.
 function updateExportNote() {
   const label = rangeLabel() || 'semua data';
   const n     = totalRecords.toLocaleString('id-ID');
@@ -368,6 +355,7 @@ function updateExportNote() {
   $('exportBtn').disabled = tooBig || !totalRecords;
 }
 
+// Mengunduh data yang sedang ditampilkan sebagai file Excel.
 async function exportExcel() {
   if (!currentDeviceId) return;
 
@@ -392,8 +380,6 @@ async function exportExcel() {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    // Jangan cabut URL blob terlalu cepat: browser bisa belum selesai menulis file,
-    // dan file yang langsung dibuka dari bar unduhan jadi terpotong (Excel menolaknya).
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
 
     const rows = Number(res.headers.get('X-Row-Count') ?? 0);
@@ -408,18 +394,19 @@ async function exportExcel() {
   }
 }
 
-/* HAPUS DATA (khusus pengelola) */
-let pendingDelete = null; // { deviceId, params, name } — dikunci saat modal dibuka
+// Data yang akan dihapus, dikunci saat jendela hapus dibuka.
+let pendingDelete = null;
 
+// Menampilkan pesan di jendela hapus data.
 function showDeleteMsg(text, kind) {
   const el = $('deleteMsg');
   el.textContent = text;
   el.className = 'export-msg' + (kind ? ' ' + kind : '');
 }
 
+// Membuka jendela hapus data dan menghitung berapa baris yang akan terhapus.
 async function openDelete() {
   if (!currentDeviceId) return;
-  // Rentang & alat dikunci sekarang, supaya yang dihapus persis yang dilihat di pratinjau
   const deviceId = currentDeviceId, range = rangeParams(), label = rangeLabel();
   const params = new URLSearchParams(range);
   pendingDelete = null;
@@ -433,16 +420,14 @@ async function openDelete() {
   $('deleteCancel').focus();
 
   try {
-    const res  = await fetch(`/api/admin/devices/${encodeURIComponent(deviceId)}/logs?${params}`);
-    const json = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(json?.error ?? `Gagal menghitung data (HTTP ${res.status}).`);
+    const json = await api(`/api/admin/devices/${encodeURIComponent(deviceId)}/logs?${params}`);
 
     const n = json.logs.toLocaleString('id-ID');
     if (!json.logs && !json.hourly) {
       $('deleteText').innerHTML = `Tidak ada data <strong>${esc(json.device_name)}</strong> pada ${label ? `rentang <strong>${esc(label)}</strong>` : 'alat ini'}. Tidak ada yang perlu dihapus.`;
       return;
     }
-    const span = json.first_at ? ` (${esc(fmtTime(json.first_at))} – ${esc(fmtTime(json.last_at))} WIB)` : '';
+    const span = json.first_at ? ` (${esc(fmtStamp(json.first_at))} – ${esc(fmtStamp(json.last_at))} WIB)` : '';
     const hourly = json.hourly ? ` dan <strong>${json.hourly.toLocaleString('id-ID')} ringkasan per jam</strong> (data lama hasil retensi)` : '';
     $('deleteText').innerHTML =
       `<strong>${n} baris log</strong>${span}${hourly} milik <strong>${esc(json.device_name)}</strong> ` +
@@ -460,6 +445,7 @@ async function openDelete() {
   }
 }
 
+// Menghapus data setelah pengelola mengetik nama alat dengan benar.
 async function confirmDelete() {
   const p = pendingDelete;
   if (!p || $('deleteConfirm').value.trim() !== p.name) return;
@@ -469,13 +455,10 @@ async function confirmDelete() {
   btn.textContent = 'Menghapus...';
   showDeleteMsg('', null);
   try {
-    const res = await fetch(`/api/admin/devices/${encodeURIComponent(p.deviceId)}/logs?${p.params}`, {
+    const json = await api(`/api/admin/devices/${encodeURIComponent(p.deviceId)}/logs?${p.params}`, {
       method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ confirm_name: $('deleteConfirm').value.trim() }),
     });
-    const json = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(json?.error ?? `Gagal menghapus (HTTP ${res.status}).`);
 
     pendingDelete = null;
     $('deleteModal').close('done');
@@ -490,28 +473,29 @@ async function confirmDelete() {
   }
 }
 
+// Menghubungkan tombol dan kotak isian di jendela hapus data dengan fungsinya.
 $('deleteBtn').addEventListener('click', openDelete);
 $('deleteOk').addEventListener('click', confirmDelete);
 $('deleteExportBtn').addEventListener('click', exportExcel);
 $('deleteConfirm').addEventListener('input', () => {
   $('deleteOk').disabled = !pendingDelete || $('deleteConfirm').value.trim() !== pendingDelete.name;
 });
-// Enter = Hapus kalau konfirmasi cocok (submit implisit form dialog akan memakai tombol pertama, Batal)
 $('deleteConfirm').addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   e.preventDefault();
   if (!$('deleteOk').disabled) confirmDelete();
 });
-$('deleteModal').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close('cancel'); });
+closeOnBackdrop($('deleteModal'));
 $('deleteModal').addEventListener('close', () => { pendingDelete = null; });
 
-/* RENTANG TANGGAL */
+// Menampilkan pesan di kotak rentang tanggal.
 function showRangeMsg(text, kind) {
   const el = $('rangeMsg');
   el.textContent = text;
   el.className = 'export-msg' + (kind ? ' ' + kind : '');
 }
 
+// Menerapkan rentang tanggal yang dipilih lalu memuat ulang tabel.
 function applyRange(e) {
   e.preventDefault();
   const from = $('fromDate').value, to = $('toDate').value;
@@ -525,13 +509,14 @@ function applyRange(e) {
   loadPage(1);
 }
 
+// Menghapus pilihan rentang tanggal supaya semua data ditampilkan.
 function clearRange() {
   $('fromDate').value = $('toDate').value = '';
   syncDateLimits();
   applyRange(new Event('submit'));
 }
 
-/** Simpan device & rentang terpilih di URL; dashboard/tren cukup dibawa device-nya. */
+// Menyimpan alat dan rentang terpilih di alamat halaman dan memperbarui tautan ke halaman lain.
 function syncDeviceUrl() {
   const dev = `?device=${encodeURIComponent(currentDeviceId)}`;
   const q = new URLSearchParams({ device: currentDeviceId });
@@ -540,11 +525,10 @@ function syncDeviceUrl() {
   history.replaceState(null, '', `${location.pathname}?${q}`);
   $('backLink').href = '/index.html' + dev;
   $('trendsLink').href = '/trends.html' + dev;
-  // Tautan Masuk ikut membawa rentang terbaru supaya kembali ke tampilan yang sama
   document.querySelectorAll('#exportLoginLink, #authWidget a.auth-btn').forEach(a => a.href = EpenAuth.loginUrl());
 }
 
-/* LOAD DEVICES */
+// Mengambil daftar alat untuk pemilih alat lalu memuat tabel alat pertama atau dari alamat halaman.
 async function loadDevices() {
   const sel = $('deviceSelect');
   try {
@@ -564,7 +548,6 @@ async function loadDevices() {
       `<option value="${esc(d.id)}">${esc(d.device_name)} — ${esc(d.location)}</option>`
     ).join('');
 
-    // Device bisa dipilih lewat URL (?device=<id>), misalnya dari tautan di dashboard
     const fromUrl = new URLSearchParams(location.search).get('device');
     currentDeviceId = data.some(d => d.id === fromUrl) ? fromUrl : data[0].id;
     sel.value = currentDeviceId;
@@ -584,7 +567,7 @@ async function loadDevices() {
   }
 }
 
-// Rentang bisa dibawa lewat URL (?from=YYYY-MM-DD&to=YYYY-MM-DD); default semua data
+// Membaca rentang tanggal dari alamat halaman saat halaman dibuka.
 {
   const q = new URLSearchParams(location.search);
   rangeFrom = isYmd(q.get('from')) ? q.get('from') : '';
@@ -595,29 +578,31 @@ async function loadDevices() {
   syncDateLimits();
 }
 
-/** Kalender "Sampai" tidak bisa memilih sebelum "Dari", dan keduanya maksimal hari ini. */
+// Membatasi pilihan kalender supaya tanggal akhir tidak sebelum tanggal awal dan tidak melewati hari ini.
 function syncDateLimits() {
-  const today = todayWib(), from = $('fromDate').value, to = $('toDate').value;
+  const today = wibLocal().slice(0, 10), from = $('fromDate').value, to = $('toDate').value;
   $('fromDate').max = to && to < today ? to : today;
   $('toDate').max   = today;
   $('toDate').min   = from;
 }
 
-// Klik di mana saja pada kotak tanggal langsung membuka kalender (bukan hanya ikonnya)
+// Membuka kalender saat kotak tanggal diklik dan memperbarui batasnya saat tanggal berubah.
 for (const input of [$('fromDate'), $('toDate')]) {
   input.addEventListener('click', () => { try { input.showPicker(); } catch (e) {} });
   input.addEventListener('change', () => { syncDateLimits(); showRangeMsg('', null); });
 }
+// Menghubungkan tombol rentang tanggal dan ekspor dengan fungsinya, lalu menampilkan tombol akun.
 $('rangeForm').addEventListener('submit', applyRange);
 $('clearRange').addEventListener('click', clearRange);
 $('exportBtn').addEventListener('click', exportExcel);
 EpenAuth.renderWidget($('authWidget'));
-// Ekspor Excel hanya untuk Pengelola Lab (server juga menolak tanpa login)
+// Menampilkan tombol ekspor untuk pengelola, atau ajakan login untuk pengunjung.
 EpenAuth.ready.then(u => {
   if (u) { $('exportBox').hidden = false; return; }
   $('exportLoginLink').href = EpenAuth.loginUrl();
   $('exportLocked').hidden = false;
 });
+// Memuat daftar alat saat halaman dibuka.
 loadDevices();
 </script>
 </body>

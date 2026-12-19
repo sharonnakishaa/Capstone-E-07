@@ -1,6 +1,8 @@
 import nodemailer from 'nodemailer'
 import { StatusLabel, STATUS_META, TVOC_THRESHOLD_ABOVE_BASELINE_PPB, tvocThresholds } from './sensor'
+import { WIB_TZ } from './wib'
 
+// Data yang dimasukkan ke email peringatan kualitas udara.
 export interface WarningEmailPayload {
   device_name: string
   location: string
@@ -17,6 +19,7 @@ export interface WarningEmailPayload {
   timestamp: Date
 }
 
+// Pengaturan server SMTP yang dipakai untuk mengirim email.
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
   port: Number(process.env.SMTP_PORT) || 587,
@@ -27,15 +30,18 @@ const transporter = nodemailer.createTransport({
   },
 })
 
+// Mengamankan teks supaya tidak terbaca sebagai kode HTML di email.
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 
+// Menulis angka beserta satuannya, atau tanda strip kalau datanya kosong.
 const fmt = (v: number | null, unit: string, digits = 0) =>
   v === null ? '—' : `${v.toLocaleString('id-ID', { maximumFractionDigits: digits })} ${unit}`
 
-/** TVOC utama = Kalman (input fuzzy); fallback ke nilai mentah kalau firmware tidak mengirim Kalman. */
+// Mengambil nilai TVOC utama, yaitu hasil Kalman atau nilai mentah kalau Kalman tidak ada.
 const mainTvoc = (p: WarningEmailPayload) => Math.round(p.tvoc_kalman_ppb ?? p.tvoc_raw_ppb)
 
+// Menyusun isi email peringatan dalam bentuk HTML.
 function buildHtml(p: WarningEmailPayload): string {
   const t = STATUS_META[p.air_status]
   const isCritical = p.air_status === 'BERBAHAYA'
@@ -48,8 +54,6 @@ function buildHtml(p: WarningEmailPayload): string {
     ['Status fuzzy',      `${t.emoji} ${t.label}`],
     ['Duty kipas',        fmt(p.fan_duty_percent, '%')],
     ['Putaran kipas',     fmt(p.fan_rpm, 'RPM')],
-    // Nilai mentah apa adanya: kenaikan di atas nilai diam butuh query jendela 10 menit,
-    // dan jalur POST sengaja tidak ditambah query (lihat lib/dust.ts)
     ['Debu outlet (nilai mentah sensor)', fmt(p.dust_outlet_ugm3, 'µg/m³', 1)],
     ['Suhu',              fmt(p.temperature_celsius, '°C', 1)],
     ['Kelembapan',        fmt(p.humidity_percent, '%', 1)],
@@ -61,7 +65,6 @@ function buildHtml(p: WarningEmailPayload): string {
             <td style="padding:11px 14px;text-align:right;font-family:monospace;${highlight ? `font-weight:700;color:${t.text_light};` : ''}">${value}</td>
           </tr>`).join('')
 
-  // Ambang firmware relatif terhadap baseline alat; kalau baseline belum ada, tampilkan offset-nya saja
   const off = TVOC_THRESHOLD_ABOVE_BASELINE_PPB
   const abs = tvocThresholds(p.tvoc_baseline_ppb)
   const fmtPpb = (v: number) => Math.round(v).toLocaleString('id-ID')
@@ -132,7 +135,7 @@ function buildHtml(p: WarningEmailPayload): string {
 
     <!-- Footer -->
     <div style="padding:16px 32px;background:#F8FAFC;border-top:1px solid #E2E8F0;font-size:12px;color:#64748B;display:flex;justify-content:space-between;">
-      <span>Terdeteksi: <strong>${p.timestamp.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB</strong></span>
+      <span>Terdeteksi: <strong>${p.timestamp.toLocaleString('id-ID', { timeZone: WIB_TZ })} WIB</strong></span>
       <span>EPEN Monitoring · Lab DTETI</span>
     </div>
   </div>
@@ -140,6 +143,7 @@ function buildHtml(p: WarningEmailPayload): string {
 </html>`
 }
 
+// Mengirim email peringatan ke alamat penerima yang diatur di server.
 export async function sendWarningEmail(payload: WarningEmailPayload): Promise<void> {
   const recipients = (process.env.ALERT_EMAIL_TO ?? '').split(',').map(e => e.trim()).filter(Boolean)
 

@@ -1,46 +1,25 @@
-// Simulator ESP32: mengirim POST /api/sensor setiap 5 detik, untuk satu atau beberapa device.
-//
-//   npm run simulate                                   # skenario normal, device aktif pertama
-//   npm run simulate -- --scenario=spike
-//   npm run simulate -- --scenario=offline --device=<uuid> --url=http://localhost:3000
-//   npm run simulate -- --all                          # semua device aktif, masing-masing ESP32 virtual
-//   npm run simulate -- --all --scenario=normal,spike  # skenario dibagi bergiliran ke tiap device
-//   npm run simulate -- --device=<uuid1>,<uuid2>
-//
-// Skenario:
-//   normal  — siklus menyolder biasa, puncak sesekali masuk WASPADA/BERBAHAYA
-//   spike   — asap jauh lebih pekat dan sering, filter lebih bocor (debu outlet naik)
-//   offline — seperti normal, tapi tiap 60 detik berhenti mengirim selama 30 detik
-
 import 'dotenv/config'
 import { PrismaClient } from '@prisma/client'
 import { DeviceSimulator, Scenario, TICK_SEC } from './lib/simulation'
+import { parseArgs } from './lib/args'
+import { WIB_TZ } from '../lib/wib'
 
+// Pola putus sambung untuk skenario offline dan daftar skenario yang tersedia.
 const OFFLINE_CYCLE = { onlineSec: 60, offlineSec: 30 }
 const SCENARIOS: Scenario[] = ['normal', 'spike', 'offline']
 
+// Satu alat yang disimulasikan beserta skenarionya.
 interface Target {
   id: string
   mac: string
   label: string
 }
 
-function parseArgs(): Record<string, string> {
-  return Object.fromEntries(
-    process.argv.slice(2)
-      .filter(a => a.startsWith('--'))
-      .map(a => {
-        const [key, ...rest] = a.slice(2).split('=')
-        return [key, rest.join('=')]
-      })
-  )
-}
-
+// Menentukan alat mana saja yang disimulasikan dari opsi perintah.
 async function resolveTargets(args: Record<string, string>): Promise<Target[]> {
   const ids = args.device ? args.device.split(',').map(s => s.trim()).filter(Boolean) : []
   const all = 'all' in args
 
-  // Nama device diambil dari database supaya log mudah dibaca; kalau gagal, pakai potongan UUID.
   const prisma = new PrismaClient()
   try {
     if (ids.length) {
@@ -62,8 +41,10 @@ async function resolveTargets(args: Record<string, string>): Promise<Target[]> {
   }
 }
 
-const fmtTime = (d: Date) => d.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false })
+// Menulis jam dalam zona WIB.
+const fmtTime = (d: Date) => d.toLocaleTimeString('id-ID', { timeZone: WIB_TZ, hour12: false })
 
+// Menjalankan simulasi alat yang mengirim data ke server setiap 5 detik.
 async function main() {
   const args      = parseArgs()
   const scenarios = (args.scenario || 'normal').split(',').map(s => s.trim()) as Scenario[]
@@ -91,7 +72,6 @@ async function main() {
     const scenario = scenarios[i % scenarios.length]
     const sim      = new DeviceSimulator(scenario)
     const prefix   = multi ? `[${target.label.padEnd(labelW)}]  ` : ''
-    // Waktu mulai digeser antar device supaya request tidak datang bersamaan.
     const startMs  = Date.now() + Math.round(i * TICK_SEC * 1000 / targets.length)
     let tick = 0
 
@@ -119,7 +99,6 @@ async function main() {
           const res = await fetch(endpoint, {
             method:  'POST',
             headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey },
-            // Identitas lewat MAC address, sama seperti firmware
             body:    JSON.stringify({ mac_address: target.mac, ...r }),
           })
           const suffix = res.ok ? '' : `  ${await res.text()}`
@@ -130,7 +109,6 @@ async function main() {
       }
 
       tick++
-      // Jadwal dikoreksi terhadap waktu mulai supaya interval tidak bergeser.
       setTimeout(loop, Math.max(0, startMs + tick * TICK_SEC * 1000 - Date.now()))
     }
 
@@ -138,6 +116,7 @@ async function main() {
   })
 }
 
+// Menjalankan simulasi dan menampilkan galat kalau gagal.
 main().catch(err => {
   console.error(err instanceof Error ? err.message : err)
   process.exit(1)

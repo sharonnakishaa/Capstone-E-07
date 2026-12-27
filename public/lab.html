@@ -71,7 +71,7 @@
   }
   @media (max-width:420px){
     .updated{display:none}
-    #authWidget{margin-left:auto}
+    .nav-guide{margin-left:auto}
   }
 </style>
 <script src="/epen.js"></script>
@@ -79,13 +79,17 @@
 </head>
 <body>
 
-<!-- Bilah atas berisi logo, jam pembaruan, tombol akun, dan tombol tema. -->
+<!-- Bilah atas berisi logo, jam pembaruan, tautan panduan, tombol akun, dan tombol tema. -->
 <header class="topbar">
   <a class="brand" href="/lab.html" aria-label="EPEN — Ringkasan Lab">
     <span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(45 12 12)"><rect x="9.5" y="0.5" width="5" height="9" rx="2"/><path d="M12 9.5v5.5"/><path d="M10.6 15h2.8L12 20.5z"/></g><path d="M2.5 21.5h6"/><path d="M3.5 12.5c-1.2-1.4 1.2-2.6 0-4M7 9c-1.2-1.4 1.2-2.6 0-4"/></svg></span>
     <span class="brand-text"><span class="brand-title">EPEN</span><span class="brand-sub">Ringkasan Lab</span></span>
   </a>
   <span class="updated"><span class="updated-label">Diperbarui </span><span id="updated">—</span></span>
+  <a href="/panduan.html" class="nav-guide" title="Panduan pengguna" aria-label="Panduan pengguna">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
+    <span class="nav-guide-label">Panduan</span>
+  </a>
   <div id="authWidget"></div>
   <button class="theme-toggle" id="themeToggle" aria-label="Toggle tema"></button>
 </header>
@@ -163,7 +167,7 @@ function cardHtml(d,st){
     ?'Belum ada data dari perangkat'
     :off?`Data terakhir ${fmtAge(st.ageMs)}`:`Diperbarui ${fmtAge(st.ageMs)}`;
   return `
-    <a class="dev-card${off?' offline':''}" href="/index.html?device=${encodeURIComponent(d.id)}" style="border-left-color:${statusColor(st.status)}"
+    <a class="dev-card${off?' offline':''}" data-id="${esc(d.id)}" href="/index.html?device=${encodeURIComponent(d.id)}" style="border-left-color:${statusColor(st.status)}"
        aria-label="${esc(d.device_name)}: ${st.status}">
       <div class="dc-head">
         <div>
@@ -172,7 +176,7 @@ function cardHtml(d,st){
         </div>
         <span class="badge ${BADGE[st.status]}"><span class="dot-s"></span>${st.status}</span>
       </div>
-      <div class="dc-value"><span class="num">${tvoc==null?'—':fmtNum(Math.round(tvoc))}</span><span class="unit">ppb TVOC</span></div>
+      <div class="dc-value"><span class="num">${tvoc==null?'—':fmtNum(Math.round(tvoc))}</span><span class="unit" title="${esc(UNIT_TIPS.ppb)}">ppb TVOC</span>${unitInfo('ppb')}</div>
       <div class="dc-raw">${!l?'&nbsp;':l.tvoc_kalman_ppb!=null?`Mentah ${fmtNum(l.tvoc_raw_ppb)} ppb`:'Pemanasan sensor'}</div>
       <div class="dc-stats">
         <div><span class="k">Kipas</span><span class="v">${l?`${fmtNum(l.fan_duty_percent)}%`:'—'}</span></div>
@@ -211,6 +215,7 @@ function render({data,server_time}){
     $('groups').innerHTML='<div class="empty">Belum ada alat aktif. Daftarkan atau aktifkan alat di Kelola Alat.</div>';
     return;
   }
+  const openTip=document.querySelector('.dev-card .unit-info.open')?.closest('.dev-card')?.dataset.id;
   const byName=(a,b)=>a.d.device_name.localeCompare(b.d.device_name,'id',{numeric:true});
   const groups=new Map();
   items.forEach(it=>{if(!groups.has(it.d.location))groups.set(it.d.location,[]);groups.get(it.d.location).push(it);});
@@ -224,6 +229,7 @@ function render({data,server_time}){
         <div class="grid">${list.map(it=>cardHtml(it.d,it.st)).join('')}</div>
       </section>`;
     }).join('<div style="height:28px"></div>');
+  if(openTip) document.querySelector(`.dev-card[data-id="${CSS.escape(openTip)}"] .unit-info`)?.classList.add('open');
 }
 
 // Mengambil kondisi terbaru semua alat dari server tanpa menumpuk permintaan.

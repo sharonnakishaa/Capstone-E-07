@@ -39,6 +39,31 @@ function fmtNum(v, digits = 0, minDigits = digits) {
   return v == null ? '—' : Number(v).toLocaleString('id-ID', { minimumFractionDigits: minDigits, maximumFractionDigits: digits });
 }
 
+// Penjelasan satu kalimat untuk satuan yang tampil di halaman.
+const UNIT_TIPS = {
+  ppb: 'ppb (parts per billion, bagian per miliar) adalah banyaknya molekul gas dalam satu miliar molekul udara; 1.000 ppb = 1 ppm.',
+  ugm3: 'µg/m³ adalah banyaknya mikrogram partikel debu dalam satu meter kubik udara.',
+};
+// Membuat ikon (i) kecil yang menampilkan penjelasan satuan saat diarahkan, difokuskan, atau disentuh.
+const unitInfo = key => `<span class="unit-info" tabindex="0" role="note" aria-label="${esc(UNIT_TIPS[key])}" data-tip="${esc(UNIT_TIPS[key])}">i</span>`;
+// Memberi keterangan dan ikon (i) pada setiap label satuan bertanda data-unit di halaman.
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-unit]').forEach(el => {
+    const key = el.dataset.unit;
+    if (!UNIT_TIPS[key]) return;
+    el.title = UNIT_TIPS[key];
+    el.insertAdjacentHTML('afterend', unitInfo(key));
+  });
+});
+// Membuka atau menutup penjelasan satuan saat ikon (i) disentuh, tanpa ikut membuka tautan kartu di sekitarnya.
+document.addEventListener('click', e => {
+  const tip = e.target.closest?.('.unit-info');
+  document.querySelectorAll('.unit-info.open').forEach(el => { if (el !== tip) el.classList.remove('open'); });
+  if (!tip) return;
+  e.preventDefault();
+  tip.classList.toggle('open');
+});
+
 // Batas panjang isian yang dikirim server, kosong sampai berhasil dimuat.
 const limits = { password_min: null, password_max: null, email_max: null, text_max: null };
 // Menyimpan batas panjang isian dari server lalu memasangnya ke kotak isian di halaman.

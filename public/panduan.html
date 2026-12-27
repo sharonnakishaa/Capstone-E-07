@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<title>EPEN — Panduan Pengguna</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Karla:wght@400;500;600;700;800&family=Playfair+Display+SC:wght@700;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/epen.css">
+<style>
+  /* Letak tombol kembali di bilah atas dan tata letak isi halaman. */
+  .nav-back{margin-left:auto}
+  main{max-width:1280px;margin:0 auto;padding:36px 24px 56px;display:flex;flex-direction:column;gap:24px}
+  [hidden]{display:none!important}
+
+  /* Bagian pembuka berisi judul, ringkasan, dan daftar isi. */
+  .intro{display:flex;flex-direction:column;gap:14px}
+  .page-title{font-family:var(--display);font-size:40px;font-weight:900;color:var(--text-strong);letter-spacing:.01em;line-height:1.05;margin:0}
+  .lead{margin:0;font-size:15.5px;color:var(--text);max-width:90ch;line-height:1.6}
+  .toc{display:flex;gap:8px;flex-wrap:wrap}
+  .toc a{padding:6px 12px;border:2px solid var(--line);border-radius:8px;background:var(--surface);box-shadow:var(--sh-sm);font-size:13px;font-weight:800;color:var(--text-strong);text-decoration:none}
+  .toc a:hover{color:var(--accent)}
+
+  /* Judul dan teks umum di setiap bagian panduan. */
+  section.card{scroll-margin-top:84px}
+  .sec-sub{margin:6px 0 18px;font-size:14px;color:var(--muted);line-height:1.55;max-width:75ch}
+  .card p{line-height:1.6}
+  .card strong{color:var(--text-strong)}
+  .num-cfg{font-family:var(--mono);font-weight:700;color:var(--text-strong)}
+
+  /* Langkah memakai alat. */
+  .steps{margin:0;padding-left:22px;display:grid;grid-template-columns:repeat(2,1fr);gap:12px 48px;font-size:14.5px;line-height:1.55;color:var(--text)}
+  .steps li::marker{color:var(--accent);font-weight:800}
+
+  /* Kotak arti setiap status kualitas udara. */
+  .status-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .st-item{border:2px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--surface-2);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+  .st-title{font-size:15px;font-weight:800;color:var(--text-strong)}
+  .st-item p{margin:0;font-size:13.5px;color:var(--muted)}
+  .note{margin:16px 0 0;font-size:13px;color:var(--muted);line-height:1.55}
+
+  /* Arti tingkat, kondisi alat, dan tiga kategori rekomendasi. */
+  .legend-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .lv{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:2px solid var(--line);border-left:6px solid var(--lv-ink);border-radius:8px;background:var(--lv-tint);font-size:13px;color:var(--text)}
+  .lv b{color:var(--lv-ink);font-weight:800}
+  .lv.tinggi{--lv-tint:var(--tint-bahaya);--lv-ink:var(--ink-bahaya)}
+  .lv.sedang{--lv-tint:var(--tint-waspada);--lv-ink:var(--ink-waspada)}
+  .lv.info{--lv-tint:var(--tint-info);--lv-ink:var(--ink-info)}
+  .health-list{margin:0 0 20px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 24px;font-size:14px;line-height:1.5}
+  .health-list li{display:flex;flex-direction:column;align-items:flex-start;gap:6px;color:var(--text)}
+  .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start}
+  .cat{border:2px solid var(--line);border-radius:10px;padding:16px 18px;background:var(--surface-2)}
+  .cat-name{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .cat-title{font-size:16.5px;font-weight:800;color:var(--text-strong);margin:4px 0 10px}
+  .cat h3{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+  .cat p,.cat ul{margin:0;font-size:14px;color:var(--text);line-height:1.6}
+  .cat ul{padding-left:20px;display:flex;flex-direction:column;gap:4px}
+  .cat ul li::marker{color:var(--accent)}
+
+  /* Daftar arti satuan. */
+  .units{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:0}
+  .unit-item{border:2px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--surface-2)}
+  .units dt{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--text-strong);margin-bottom:6px}
+  .units dd{margin:0;font-size:14px;line-height:1.55;color:var(--text)}
+
+  /* Daftar siapa melihat dan mengubah apa. */
+  .access{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;font-size:14.5px;line-height:1.6}
+  .access li{border:2px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--surface-2);color:var(--text)}
+
+  /* Pesan kesalahan saat pengaturan gagal dimuat. */
+  .error{padding:12px 16px;border-radius:10px;background:var(--err-bg);border:2px solid var(--err-border);color:var(--err-text);font-size:14px;font-weight:600}
+
+  /* Penyesuaian tampilan untuk layar sedang, sempit, dan sangat sempit. */
+  @media (max-width:1100px){
+    .status-grid,.units{grid-template-columns:repeat(2,1fr)}
+    .cats,.health-list,.access{grid-template-columns:1fr}
+  }
+  @media (max-width:720px){
+    main{padding:24px 16px 40px;gap:18px}
+    .page-title{font-size:30px}
+    .steps,.status-grid,.units{grid-template-columns:1fr}
+  }
+</style>
+<script src="/epen.js"></script>
+<script src="/auth.js"></script>
+</head>
+<body>
+
+<!-- Bilah atas berisi logo, tombol kembali, tombol akun, dan tombol tema. -->
+<header class="topbar">
+  <a class="brand" href="/lab.html" aria-label="EPEN — Ringkasan Lab">
+    <span class="brand-mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(45 12 12)"><rect x="9.5" y="0.5" width="5" height="9" rx="2"/><path d="M12 9.5v5.5"/><path d="M10.6 15h2.8L12 20.5z"/></g><path d="M2.5 21.5h6"/><path d="M3.5 12.5c-1.2-1.4 1.2-2.6 0-4M7 9c-1.2-1.4 1.2-2.6 0-4"/></svg></span>
+    <span class="brand-text"><span class="brand-title">EPEN</span><span class="brand-sub">Panduan Pengguna</span></span>
+  </a>
+
+  <a href="/lab.html" class="nav-back" aria-label="Kembali ke Ringkasan Lab">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    <span class="nav-label">Ringkasan Lab</span>
+  </a>
+
+  <div id="authWidget"></div>
+
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle tema"></button>
+</header>
+
+<main>
+  <!-- Pembuka halaman beserta daftar isi. -->
+  <section class="intro">
+    <span class="tag"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>Panduan Pengguna</span>
+    <h1 class="page-title">Cara memakai EPEN dan membaca dashboard</h1>
+    <p class="lead">EPEN menyedot asap solder melalui filter sambil memantau kualitas udara di dekat titik solder. Halaman ini menjelaskan cara memasang alat, arti status dan rekomendasi di dashboard, satuan yang dipakai, dan siapa yang bisa melihat atau mengubah data.</p>
+    <nav class="toc" aria-label="Isi panduan">
+      <a href="#alat">Cara memakai alat</a>
+      <a href="#status">Arti status</a>
+      <a href="#rekomendasi">Arti rekomendasi</a>
+      <a href="#satuan">Satuan</a>
+      <a href="#akses">Siapa melihat apa</a>
+    </nav>
+  </section>
+
+  <!-- Tempat pesan kesalahan. -->
+  <div class="error" id="errorBox" role="alert" hidden></div>
+
+  <!-- Langkah memakai alat. -->
+  <section class="card" id="alat">
+    <h2 class="h-title">Cara memakai alat</h2>
+    <p class="sec-sub">Ikuti langkah ini setiap kali alat dipasang di meja solder.</p>
+    <ol class="steps">
+      <li>Letakkan alat di <strong>samping titik solder</strong>.</li>
+      <li>Arahkan <strong>inlet menghadap sumber asap</strong>, berjarak sesuai <strong>Jarak Inlet</strong> di Info Perangkat tiap alat (umumnya ±5 cm) dari titik solder.</li>
+      <li>Pastikan susunan filter: <strong>karbon aktif → kipas → HEPA</strong>. Karbon aktif menyerap gas dari asap solder, HEPA menahan partikel debu.</li>
+      <li>Nyalakan alat di udara bersih, lalu tunggu ±<span class="num-cfg" data-cfg="sensor_warmup_sec">…</span> detik. Selama pemanasan, sensor TVOC merekam kadar udara bersih (<em>baseline</em>) dan kipas belum berputar.</li>
+      <li>Setelah itu kipas berputar otomatis mengikuti kadar asap, jadi tidak perlu diatur manual.</li>
+      <li>Setiap kali filter diganti, catat lewat tombol <strong>"Filter diganti…"</strong> di Info Perangkat (perlu masuk sebagai Pengelola Lab) supaya umur filter dihitung ulang dari nol.</li>
+    </ol>
+  </section>
+
+  <!-- Arti setiap status kualitas udara. -->
+  <section class="card" id="status">
+    <h2 class="h-title">Arti status</h2>
+    <p class="sec-sub">Status tampil di spanduk dashboard dan di kartu setiap alat pada Ringkasan Lab.</p>
+    <div class="status-grid" id="statusGrid"></div>
+    <p class="note">Garis batas di grafik dihitung dari <em>baseline</em> masing-masing alat: Waspada mulai baseline + <span class="num-cfg" data-cfg="tvoc_threshold_above_baseline_ppb.waspada">…</span> ppb, Berbahaya mulai baseline + <span class="num-cfg" data-cfg="tvoc_threshold_above_baseline_ppb.berbahaya">…</span> ppb. Karena baseline tiap alat berbeda, angka batasnya juga bisa berbeda antaralat.</p>
+  </section>
+
+  <!-- Arti tingkat, kondisi alat, dan tiga kategori rekomendasi. -->
+  <section class="card" id="rekomendasi">
+    <h2 class="h-title">Arti rekomendasi</h2>
+    <p class="sec-sub">Dashboard memberi saran tindakan dari data alat dan menghitungnya ulang setiap menit. Batas di bawah adalah pengaturan awal dan bisa disesuaikan setelah ada hasil uji umur filter.</p>
+
+    <div class="legend-row">
+      <span class="lv tinggi"><b>Tinggi</b> segera ditindaklanjuti</span>
+      <span class="lv sedang"><b>Sedang</b> perlu direncanakan</span>
+      <span class="lv info"><b>Info</b> keterangan pelengkap</span>
+    </div>
+
+    <ul class="health-list">
+      <li><span class="badge aman"><span class="dot-s"></span>Kondisi alat: Baik</span> tidak ada rekomendasi filter atau perawatan yang perlu dikerjakan.</li>
+      <li><span class="badge waspada"><span class="dot-s"></span>Kondisi alat: Perlu perhatian</span> ada rekomendasi tingkat sedang untuk filter atau perawatan.</li>
+      <li><span class="badge bahaya"><span class="dot-s"></span>Kondisi alat: Perlu tindakan</span> ada rekomendasi tingkat tinggi untuk filter atau perawatan.</li>
+    </ul>
+
+    <div class="cats">
+      <article class="cat">
+        <span class="cat-name">Filter</span>
+        <div class="cat-title">Kapan filter perlu diganti</div>
+        <h3>Kapan muncul</h3>
+        <p>Pemakaian filter diambil dari nilai yang lebih besar di antara dua hal: jam kipas menyala dibanding batas <span class="num-cfg" data-cfg="recommendation.filter_life_hours">…</span> jam, dan akumulasi kenaikan debu outlet dibanding batas <span class="num-cfg" data-cfg="recommendation.filter_dust_accum_max">…</span> µg/m³·jam. Mulai <span class="num-cfg" data-cfg="recommendation.filter_warn_ratio" data-scale="100">…</span>% muncul <strong>Siapkan filter pengganti</strong> (sedang), dan mulai 100% muncul <strong>Filter perlu diganti</strong> (tinggi). Kalau waktu pemasangan filter belum dicatat, muncul info untuk mencatatnya.</p>
+        <h3>Tindakan yang disarankan</h3>
+        <ul>
+          <li>Ganti karbon aktif dan HEPA.</li>
+          <li>Tekan "Filter diganti…" di Info Perangkat agar penghitung umur filter mulai dari nol.</li>
+          <li>Tangani filter bekas sebagai limbah B3 laboratorium.</li>
+        </ul>
+      </article>
+
+      <article class="cat">
+        <span class="cat-name">Ruangan</span>
+        <div class="cat-title">Asap belum turun walau kipas sudah bekerja</div>
+        <h3>Kapan muncul</h3>
+        <p>Saat alat menyala dan, selama <span class="num-cfg" data-cfg="recommendation.residue_window_min">…</span> menit terakhir, minimal <span class="num-cfg" data-cfg="recommendation.residue_bad_share" data-scale="100">…</span>% data berstatus tidak Aman padahal kipas rata-rata berputar minimal <span class="num-cfg" data-cfg="recommendation.residue_min_duty">…</span>%. Tingkatnya tinggi kalau minimal <span class="num-cfg" data-cfg="recommendation.residue_danger_share" data-scale="100">…</span>% data berstatus Berbahaya. Artinya asap di ruangan lebih banyak dari yang bisa disedot alat. Rekomendasi ini menggambarkan kondisi ruangan, jadi tidak mengubah kondisi alat.</p>
+        <h3>Tindakan yang disarankan</h3>
+        <ul>
+          <li>Buka pintu atau jendela ruangan.</li>
+          <li>Nyalakan exhaust fan ruangan.</li>
+          <li>Pastikan inlet dekat titik solder dan menghadap sumber asap.</li>
+          <li>Jeda menyolder kalau status Berbahaya terus berlanjut.</li>
+        </ul>
+      </article>
+
+      <article class="cat">
+        <span class="cat-name">Perawatan</span>
+        <div class="cat-title">Sensor bergeser dari kondisi awalnya</div>
+        <h3>Kapan muncul</h3>
+        <p>Dashboard merekam kondisi awal alat dari <span class="num-cfg" data-cfg="recommendation.ref_window_hours">…</span> jam pertama data sejak filter dipasang, atau sejak data tertua yang masih tersimpan. Pemeriksaan baru aktif setelah masa itu selesai.</p>
+        <ul>
+          <li><strong>Baseline TVOC bergeser</strong>: median baseline <span class="num-cfg" data-cfg="recommendation.drift_days">…</span> hari terakhir semuanya berbeda lebih dari <span class="num-cfg" data-cfg="recommendation.baseline_drift_ppb">…</span> ppb dari kondisi awal, ke arah yang sama.</li>
+          <li><strong>Debu outlet saat diam naik</strong>: median debu outlet saat kipas diam (duty ≤ <span class="num-cfg" data-cfg="recommendation.idle_duty_max">…</span>%) selama 24 jam terakhir naik lebih dari <span class="num-cfg" data-cfg="recommendation.idle_dust_drift_ugm3">…</span> µg/m³ dari kondisi awal.</li>
+        </ul>
+        <h3>Tindakan yang disarankan</h3>
+        <ul>
+          <li>Nyalakan alat di udara bersih dan ventilasi ruangan selama ±<span class="num-cfg" data-cfg="sensor_warmup_sec">…</span> detik pemanasan; kalau tetap bergeser, bersihkan atau kalibrasi ulang sensor TVOC (SGP30).</li>
+          <li>Periksa pemasangan HEPA dan celah kebocoran, bersihkan lensa sensor debu GP2Y1014AU0F, dan ganti filter kalau debu saat diam tetap tinggi.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- Arti satuan yang tampil di dashboard. -->
+  <section class="card" id="satuan">
+    <h2 class="h-title">Satuan</h2>
+    <p class="sec-sub">Satuan yang tampil di kartu, grafik, dan tabel dashboard.</p>
+    <dl class="units">
+      <div class="unit-item">
+        <dt>ppb</dt>
+        <dd><em>Parts per billion</em> (bagian per miliar): banyaknya molekul gas dalam satu miliar molekul udara; 1.000 ppb = 1 ppm. Dipakai untuk TVOC, yaitu total senyawa organik mudah menguap dari asap solder dan flux.</dd>
+      </div>
+      <div class="unit-item">
+        <dt>µg/m³</dt>
+        <dd>Mikrogram partikel per meter kubik udara. Dipakai untuk debu di outlet, yaitu udara yang sudah melewati filter. Dashboard menampilkan <strong>kenaikan debu</strong> di atas nilai diam (level debu saat kipas pelan), supaya selisih bacaan antarsensor tidak ikut terhitung.</dd>
+      </div>
+      <div class="unit-item">
+        <dt>µg/m³·jam</dt>
+        <dd>Akumulasi kenaikan debu outlet selama kipas menyala. Dipakai untuk menghitung pemakaian filter.</dd>
+      </div>
+      <div class="unit-item">
+        <dt>Duty cycle (%)</dt>
+        <dd>Persentase daya yang diberikan ke kipas: 0% berarti kipas mati, 100% berarti kecepatan penuh.</dd>
+      </div>
+      <div class="unit-item">
+        <dt>RPM</dt>
+        <dd><em>Rotations per minute</em>: jumlah putaran kipas per menit yang terbaca dari sensor kipas.</dd>
+      </div>
+      <div class="unit-item">
+        <dt>°C dan %RH</dt>
+        <dd>Suhu dan kelembapan relatif udara dari sensor SHT31.</dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- Siapa yang bisa melihat dan mengubah data. -->
+  <section class="card" id="akses">
+    <h2 class="h-title">Siapa melihat apa</h2>
+    <p class="sec-sub">Pembagian akses di dashboard EPEN.</p>
+    <ul class="access">
+      <li>Halaman pemantauan (Ringkasan Lab, Detail Perangkat, Log, Tren, dan Panduan) <strong>terbuka tanpa login</strong>, supaya semua orang di lab bisa melihat kondisi udara.</li>
+      <li>Data yang tersimpan adalah <strong>data per alat</strong> (TVOC, debu, suhu, kelembapan, kipas, dan waktunya), bukan identitas orang yang sedang menyolder.</li>
+      <li>Aksi yang mengubah atau mengeluarkan data, yaitu kelola alat, kelola akun, catat penggantian filter, ekspor Excel, dan hapus data, <strong>hanya untuk Pengelola Lab</strong> yang sudah login.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+// Mengambil pengaturan dari server dan terus mencoba lagi sampai berhasil.
+window.CFG=null;
+async function loadConfig(){
+  for(;;){
+    try{
+      const res=await fetch('/api/config');
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      window.CFG=await res.json();
+      $('errorBox').hidden=true;
+      return;
+    }catch(e){
+      console.error('[config]',e);
+      $('errorBox').textContent='Gagal memuat pengaturan dari server. Angka batas belum tampil. Mencoba lagi...';
+      $('errorBox').hidden=false;
+      await sleep(5000);
+    }
+  }
+}
+
+// Mengisi angka dari pengaturan server ke setiap penanda data-cfg di halaman.
+function fillConfig(){
+  document.querySelectorAll('[data-cfg]').forEach(el=>{
+    const v=el.dataset.cfg.split('.').reduce((o,k)=>o?.[k],CFG);
+    if(typeof v!=='number') return;
+    el.textContent=fmtNum(v*Number(el.dataset.scale??1));
+  });
+}
+
+// Menampilkan arti setiap status dari pengaturan server, ditambah status offline.
+function renderStatuses(){
+  const badge={AMAN:'aman',WASPADA:'waspada',BERBAHAYA:'bahaya'};
+  const items=Object.entries(CFG.statuses).map(([key,m])=>`
+    <div class="st-item">
+      <span class="badge ${badge[key]??'off'}"><span class="dot-s"></span>${esc(m.label)}</span>
+      <div class="st-title">${esc(m.headline)}</div>
+      <p>${esc(m.description)}</p>
+    </div>`);
+  items.push(`
+    <div class="st-item">
+      <span class="badge off"><span class="dot-s"></span>Offline</span>
+      <div class="st-title">Tidak ada data dari alat</div>
+      <p>Alat tidak mengirim data lebih dari ${fmtNum(CFG.offline_after_ms/1000)} detik. Periksa daya dan koneksi Wi-Fi alat. Nilai yang tampil adalah data terakhir.</p>
+    </div>`);
+  $('statusGrid').innerHTML=items.join('');
+}
+
+// Menyiapkan halaman lalu mengisi angka dan status dari server.
+(async function init(){
+  EpenAuth.renderWidget($('authWidget'));
+  await loadConfig();
+  fillConfig();
+  renderStatuses();
+})();
+</script>
+</body>
+</html>

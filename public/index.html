@@ -15,6 +15,7 @@
   /* Pemilih alat di bilah atas beserta titik penanda koneksi. */
   .device-pill{margin-left:auto;margin-right:auto;display:inline-flex;align-items:center;gap:10px;height:42px;background:var(--surface);border:2px solid var(--line);border-radius:10px;box-shadow:var(--sh-sm);padding:0 14px 0 12px;min-width:0}
   .device-pill:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+  .topbar .brand{flex-shrink:0}
   .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;background:#22C55E;box-shadow:0 0 0 0 rgba(34,197,94,.55);animation:pulse 1.8s ease-out infinite}
   .dot.off{background:var(--muted-2);animation:none;box-shadow:none}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
@@ -153,6 +154,10 @@
   td.idx{width:48px}
 
   /* Penyesuaian tampilan untuk layar sedang, sempit, dan sangat sempit. */
+  @media (max-width:900px){
+    .nav-back{padding:0 12px}
+    .nav-back .nav-label{display:none}
+  }
   @media (max-width:1100px){
     .metric-grid{grid-template-columns:repeat(2,1fr)}
     .chart-row{grid-template-columns:1fr}
@@ -160,7 +165,8 @@
   }
   @media (max-width:720px){
     .topbar{height:auto;flex-wrap:wrap;padding:12px 16px}
-    .device-pill{order:3;width:100%;margin:0}
+    .device-pill{order:3;flex:1 1 220px;margin:0}
+    .nav-guide{order:4}
     .device-select-wrap{flex:1}
     .device-select{max-width:none;width:100%}
     #authWidget{margin-left:auto}
@@ -216,6 +222,11 @@
     <span class="device-state wait" id="connState">MEMUAT</span>
   </div>
 
+  <a href="/panduan.html" class="nav-guide" title="Panduan pengguna" aria-label="Panduan pengguna">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>
+    <span class="nav-guide-label">Panduan</span>
+  </a>
+
   <div id="authWidget"></div>
   <button class="theme-toggle" id="themeToggle" title="Toggle tema" aria-label="Toggle tema"></button>
 </header>
@@ -262,7 +273,7 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.78 6 6 0 0 0-11.6 2.28A4 4 0 0 0 6 19h11.5Z"/></svg>
         </div>
       </div>
-      <div class="metric-value"><span class="num" id="tvocValue">—</span><span class="unit">ppb</span></div>
+      <div class="metric-value"><span class="num" id="tvocValue">—</span><span class="unit" data-unit="ppb">ppb</span></div>
       <div class="metric-extra" id="tvocRaw">Mentah: —</div>
       <div class="bar-wrap" id="tvocBarWrap">
         <div class="bar sky"><i id="tvocBar" style="width:0%"></i></div>
@@ -283,7 +294,7 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="8" r="1.5"/><circle cx="12" cy="5" r="1.5"/><circle cx="18" cy="9" r="1.5"/><circle cx="8" cy="15" r="1.5"/><circle cx="15" cy="14" r="1.5"/><circle cx="11" cy="20" r="1.5"/><circle cx="19" cy="19" r="1.5"/></svg>
         </div>
       </div>
-      <div class="metric-value"><span class="num" id="dustValue">—</span><span class="unit">µg/m³</span></div>
+      <div class="metric-value"><span class="num" id="dustValue">—</span><span class="unit" data-unit="ugm3">µg/m³</span></div>
       <div class="metric-extra" id="dustDetail">Nilai diam: —</div>
       <div class="bar-wrap" id="dustBarWrap">
         <div class="bar slate"><i id="dustBar" style="width:0%"></i></div>
@@ -440,6 +451,7 @@
           <li>Arahkan <strong>inlet menghadap sumber asap</strong>, berjarak ±<span class="js-inlet">5</span> cm dari titik solder.</li>
           <li>Susunan filter: <strong>karbon aktif → kipas → HEPA</strong>. Periksa filter bila debu outlet naik dari biasanya.</li>
         </ol>
+        <a href="/panduan.html" class="text-link">Panduan lengkap →</a>
       </div>
     </div>
   </section>

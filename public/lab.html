@@ -52,6 +52,10 @@
   .dc-stats .v{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--text-strong);white-space:nowrap}
   .dc-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
   .dev-card.offline .dc-value,.dev-card.offline .dc-raw,.dev-card.offline .dc-stats{opacity:.5}
+  .dc-reco{font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:-4px}
+  .dc-reco[data-severity="tinggi"]{color:var(--ink-bahaya)}
+  .dc-reco[data-severity="sedang"]{color:var(--ink-waspada)}
+  .dc-reco[data-severity="info"]{color:var(--ink-info)}
   .badge{flex-shrink:0}
 
   /* Pesan ketika belum ada alat aktif. */
@@ -127,6 +131,18 @@ async function loadConfig(){
     }
   }
 }
+// Rekomendasi terakhir per alat dan label kondisi alat untuk baris ringkas di kartu.
+let recoByDevice=new Map();
+const HEALTH_LABEL={baik:'Kondisi alat baik',perhatian:'Perlu perhatian',tindakan:'Perlu tindakan'};
+// Membuat baris ringkas jumlah rekomendasi dan kondisi alat, berwarna sesuai tingkat tertinggi.
+function recoLine(deviceId){
+  const r=recoByDevice.get(deviceId);
+  if(!r) return '';
+  const n=r.recommendations.length, health=HEALTH_LABEL[r.health]??HEALTH_LABEL.baik;
+  const top=r.recommendations[0]?.severity;
+  const text=n?`⚠\uFE0E ${n} rekomendasi · ${health}`:`✓ ${health}`;
+  return `<div class="dc-reco"${top?` data-severity="${esc(top)}"`:''} title="Buka detail alat untuk melihat rekomendasi">${esc(text)}</div>`;
+}
 // Menampilkan atau menyembunyikan pesan kesalahan.
 function showError(msg){const el=$('errorBox');el.textContent=msg;el.classList.toggle('show',!!msg);}
 
@@ -163,6 +179,7 @@ function cardHtml(d,st){
         <div><span class="k">RPM</span><span class="v">${l?fmtNum(l.fan_rpm):'—'}</span></div>
         <div title="${l?`Kenaikan debu outlet di atas nilai diam (perkiraan) · mentah ${fmtNum(l.dust_outlet_ugm3,1)} µg/m³`:''}"><span class="k">Debu</span><span class="v">${l?fmtNum(l.dust_rise_ugm3,1):'—'}</span></div>
       </div>
+      ${recoLine(d.id)}
       <div class="dc-foot">
         <span>${foot}</span>
       </div>
@@ -229,12 +246,26 @@ async function loadOverview(){
   }
 }
 
-// Menyiapkan halaman lalu memperbarui data secara berkala.
+// Mengambil rekomendasi semua alat lalu menggambar ulang kartu dengan data terakhir.
+async function loadRecommendations(){
+  try{
+    const res=await fetch('/api/recommendations');
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    recoByDevice=new Map((await res.json()).data.map(r=>[r.device_id,r]));
+    if(window._last) render(window._last);
+  }catch(e){
+    console.error('[recommendations]',e);
+  }
+}
+
+// Menyiapkan halaman lalu memperbarui data alat dan rekomendasi secara berkala.
 (async function init(){
   EpenAuth.renderWidget($('authWidget'));
   await loadConfig();
+  loadRecommendations();
   await loadOverview();
   setInterval(loadOverview,CFG.poll_interval_ms);
+  setInterval(loadRecommendations,60000);
 })();
 </script>
 </body>

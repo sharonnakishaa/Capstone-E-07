@@ -9,6 +9,7 @@
   --tint-waspada:#33240C;--ink-waspada:#FCD34D;
   --tint-bahaya:#3A1714;--ink-bahaya:#FCA5A5;
   --tint-off:#2B211B;--ink-off:#D6C6B6;
+  --tint-info:#142230;--ink-info:#8EC3EE;
 
   --err-bg:var(--tint-bahaya);--err-border:var(--ink-bahaya);--err-text:var(--ink-bahaya);
   --sh-sm:2px 2px 0 var(--shadow-c);--sh:4px 4px 0 var(--shadow-c);--sh-lg:6px 6px 0 var(--shadow-c);
@@ -27,6 +28,7 @@
   --tint-waspada:#FFF0D2;--ink-waspada:#92400E;
   --tint-bahaya:#FDE4DE;--ink-bahaya:#991B1B;
   --tint-off:#F3EADF;--ink-off:#4A3A30;
+  --tint-info:#E3EDF7;--ink-info:#2F5D8A;
 }
 
 /* Gaya dasar seluruh halaman. */

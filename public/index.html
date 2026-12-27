@@ -46,6 +46,21 @@
   .alert-time{font-family:var(--mono);font-size:26px;font-weight:700;line-height:1.15}
   .alert-interval{font-size:12px;font-weight:600}
 
+  /* Bagian rekomendasi tindakan beserta lencana kondisi alat dan kartu per rekomendasi. */
+  .reco-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px 16px;flex-wrap:wrap;margin-bottom:16px}
+  .reco-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
+  .reco{--r-tint:var(--tint-info);--r-ink:var(--ink-info);background:var(--r-tint);border:2px solid var(--line);border-left:8px solid var(--r-ink);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .reco[data-severity="tinggi"]{--r-tint:var(--tint-bahaya);--r-ink:var(--ink-bahaya)}
+  .reco[data-severity="sedang"]{--r-tint:var(--tint-waspada);--r-ink:var(--ink-waspada)}
+  .reco-level{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--r-ink)}
+  .reco-title{font-size:15.5px;font-weight:800;color:var(--text-strong);line-height:1.3}
+  .reco-reason{margin:0;font-size:13.5px;color:var(--text);line-height:1.5}
+  .reco ul{margin:2px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--muted);line-height:1.5}
+  .reco ul li::marker{color:var(--r-ink)}
+  .reco-empty{margin:0;font-size:14px;color:var(--muted)}
+  .reco-note{margin:12px 0 0;font-size:12.5px;color:var(--muted)}
+  .reco-note[hidden]{display:none}
+
   /* Kartu angka sensor beserta batang skala dan persentase perubahannya. */
   .metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
   .metric-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
@@ -107,6 +122,11 @@
   .info-value{font-family:var(--mono);font-size:21px;font-weight:700;color:var(--text-strong);line-height:1.1}
   .info-value small{font-size:12px;font-weight:500;color:var(--muted-2);margin-left:2px}
   .info-note{font-size:12.5px;color:var(--muted)}
+  .usage{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+  .usage[hidden]{display:none}
+  .usage-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .usage-head b{font-family:var(--mono);font-size:12.5px;color:var(--text-strong);letter-spacing:0}
+  .usage .bar{height:10px}
   .info-bottom{display:grid;grid-template-columns:1fr;gap:14px}
   .link-btn{align-self:flex-start;margin-top:2px;padding:0;border:0;background:none;font-family:var(--sans);font-size:13px;font-weight:800;color:var(--accent);cursor:pointer;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
   .link-btn:hover{text-decoration-thickness:3px}
@@ -215,6 +235,19 @@
       <span class="alert-time" id="lastUpdate">—</span>
       <span class="alert-interval" id="intervalText">—</span>
     </div>
+  </section>
+
+  <!-- Rekomendasi tindakan dan kondisi alat yang dihitung dari data alat. -->
+  <section class="card" id="recoSection" aria-live="polite">
+    <div class="reco-head">
+      <div>
+        <div class="chart-title">Rekomendasi</div>
+        <div class="chart-sub" id="recoSub">Memuat rekomendasi...</div>
+      </div>
+      <span class="badge off" id="healthBadge"><span class="dot-s"></span>Kondisi alat: —</span>
+    </div>
+    <div class="reco-list" id="recoList"></div>
+    <p class="reco-note" id="recoNote" hidden></p>
   </section>
 
   <!-- Empat kartu angka, yaitu TVOC, debu outlet, suhu, dan kelembapan. -->
@@ -362,6 +395,11 @@
         <span class="info-label">Jam Operasi Filter</span>
         <span class="info-value" id="infoRuntime">—</span>
         <span class="info-note" id="infoFilterSince">—</span>
+        <div class="usage" id="filterUsage" hidden>
+          <div class="usage-head"><span>Pemakaian filter</span><b id="filterUsagePct">—</b></div>
+          <div class="bar"><i id="filterUsageBar" style="width:0%"></i></div>
+          <span class="info-note" id="filterUsageNote">—</span>
+        </div>
         <button type="button" class="link-btn" id="filterOpenBtn">Filter diganti…</button>
       </div>
       <div class="info-item">
@@ -446,6 +484,7 @@ onThemeChange(()=>{
   renderLegend();
   if(window._chartData) renderChart(window._chartData);
   if(window._lastStatus) renderBanner(window._lastStatus);
+  if(reco) renderFilterUsage(reco.filter);
 });
 
 // Mengambil nilai TVOC utama, yaitu hasil Kalman atau nilai mentah kalau Kalman belum ada.
@@ -505,6 +544,7 @@ function applyConfigText(){
   $('chartSub').textContent=`${CHART_POINTS} data terakhir · ±${fmtNum(CHART_POINTS*CFG.poll_interval_ms/60000,1)} menit`;
   $('statsSub').textContent=`Agregat ${CHART_POINTS} pembacaan terakhir · TVOC Kalman`;
   $('dustCard').title=dustNote();
+  $('recoNote').textContent=`Data kondisi awal alat masih dikumpulkan (${fmtNum(CFG.recommendation.ref_window_hours)} jam pertama); pemeriksaan sensor aktif setelahnya.`;
   renderLegend();
 }
 // Menggambar tanda batas waspada dan berbahaya pada batang skala.
@@ -675,6 +715,77 @@ function renderDeviceInfo(){
     $('infoFilterSince').textContent='Waktu pemasangan filter belum dicatat';
   }
 }
+// Label dan kelas lencana untuk kondisi alat, serta nama tingkat dan kategori rekomendasi.
+const HEALTH={baik:{label:'Baik',cls:'aman'},perhatian:{label:'Perlu perhatian',cls:'waspada'},tindakan:{label:'Perlu tindakan',cls:'bahaya'}};
+const SEVERITY_LABEL={tinggi:'Tinggi',sedang:'Sedang',info:'Info'};
+const CATEGORY_LABEL={filter:'Filter',ruangan:'Ruangan',perawatan:'Perawatan sensor'};
+// Rekomendasi terakhir untuk alat yang dipilih.
+let reco=null;
+// Menampilkan batang pemakaian filter beserta batas jam dan akumulasi debunya.
+function renderFilterUsage(f){
+  const box=$('filterUsage');
+  if(!f||!f.installed_at||f.usage_percent==null){box.hidden=true;return;}
+  const pct=f.usage_percent, warn=CFG.recommendation.filter_warn_ratio*100;
+  box.hidden=false;
+  $('filterUsagePct').textContent=`${fmtNum(pct,1)}%`;
+  const bar=$('filterUsageBar');
+  bar.style.width=Math.min(pct,100)+'%';
+  bar.style.background=statusColor(pct>=100?'BERBAHAYA':pct>=warn?'WASPADA':'AMAN');
+  const note=$('filterUsageNote');
+  const accum=f.dust_accum_ugm3h==null?'—':fmtNum(f.dust_accum_ugm3h);
+  note.textContent=`batas ${fmtNum(f.life_hours)} jam · akumulasi debu ${accum}/${fmtNum(f.dust_accum_max)} µg/m³·jam${f.dust_accum_approx?' (perkiraan)':''}`;
+  note.title=f.dust_accum_ugm3h==null
+    ?'Akumulasi debu belum bisa dihitung karena data debu saat kipas diam belum cukup.'
+    :f.dust_accum_approx?'Sebagian akumulasi diperkirakan dari ringkasan per jam data lama.':'';
+}
+// Membuat tampilan kartu untuk satu rekomendasi.
+function recoCardHtml(r){
+  return `<article class="reco" data-severity="${esc(r.severity)}">
+    <span class="reco-level">${esc(SEVERITY_LABEL[r.severity]??r.severity)} · ${esc(CATEGORY_LABEL[r.category]??r.category)}</span>
+    <div class="reco-title">${esc(r.title)}</div>
+    <p class="reco-reason">${esc(r.reason)}</p>
+    <ul>${r.actions.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>
+  </article>`;
+}
+// Menampilkan kondisi alat, daftar rekomendasi, catatan kondisi awal, dan pemakaian filter.
+function renderRecommendations(r){
+  const h=HEALTH[r.health]??HEALTH.baik;
+  $('healthBadge').className='badge '+h.cls;
+  $('healthBadge').innerHTML=`<span class="dot-s"></span>Kondisi alat: ${esc(h.label)}`;
+  $('recoSub').textContent=`Dihitung dari data alat · diperbarui ${fmtTime(r.generated_at)} WIB`;
+  $('recoList').innerHTML=r.recommendations.length
+    ?r.recommendations.map(recoCardHtml).join('')
+    :'<p class="reco-empty">Tidak ada tindakan yang perlu dilakukan saat ini.</p>';
+  $('recoNote').hidden=r.reference.status!=='collecting';
+  renderFilterUsage(r.filter);
+}
+// Mengosongkan bagian rekomendasi sambil menunggu data alat yang baru dipilih.
+function resetRecommendations(text='Memuat rekomendasi...'){
+  reco=null;
+  $('healthBadge').className='badge off';
+  $('healthBadge').innerHTML='<span class="dot-s"></span>Kondisi alat: —';
+  $('recoSub').textContent=text;
+  $('recoList').innerHTML='';
+  $('recoNote').hidden=true;
+  renderFilterUsage(null);
+}
+// Mengambil rekomendasi alat yang dipilih dari server.
+async function loadRecommendations(){
+  const deviceId=currentDeviceId;
+  if(!deviceId) return;
+  try{
+    const res=await fetch(`/api/recommendations?device_id=${encodeURIComponent(deviceId)}`);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const r=await res.json();
+    if(deviceId!==currentDeviceId) return;
+    reco=r;
+    renderRecommendations(r);
+  }catch(e){
+    console.error('[recommendations]',e);
+    if(deviceId===currentDeviceId) $('recoSub').textContent='Gagal memuat rekomendasi. Mencoba lagi dalam 1 menit...';
+  }
+}
+
 // Pengatur waktu untuk menyembunyikan pesan filter tercatat.
 let flashTimer;
 // Menutup formulir penggantian filter.
@@ -709,6 +820,7 @@ async function saveFilterInstall(e){
       filter_runtime_hours:json.data.filter_runtime_hours,
     });
     renderDeviceInfo();
+    loadRecommendations();
     closeFilterForm();
     const flash=$('filterFlash');
     flash.textContent=`Penggantian filter tercatat: ${fmtDateTime(json.data.filter_installed_at)}.`;
@@ -926,6 +1038,7 @@ async function initDevices(){
     sel.innerHTML='<option>Belum ada perangkat</option>';
     setConnection('offline');
     renderBanner({kind:'OFFLINE',title:'Belum ada alat aktif',desc:'Daftarkan atau aktifkan alat di Kelola Alat.'});
+    resetRecommendations('Belum ada alat aktif');
     return;
   }
   sel.innerHTML=devices.map(d=>`<option value="${esc(d.id)}">${esc(d.device_name)} — ${esc(d.location)}</option>`).join('');
@@ -941,10 +1054,13 @@ async function initDevices(){
     $('filterFlash').hidden=true;
     setConnection('wait');
     renderDeviceInfo();
+    resetRecommendations();
     loadSensorData();
+    loadRecommendations();
   });
   renderDeviceInfo();
   loadSensorData();
+  loadRecommendations();
 }
 
 // Menyiapkan halaman lalu memperbarui data sensor dan info alat secara berkala.
@@ -954,6 +1070,7 @@ async function initDevices(){
   applyConfigText();
   await initDevices();
   setInterval(loadSensorData,CFG.poll_interval_ms);
+  setInterval(loadRecommendations,60000);
   setInterval(async()=>{try{await loadDevices();renderDeviceInfo();}catch(e){console.error('[devices]',e);}},60000);
 })();
 </script>

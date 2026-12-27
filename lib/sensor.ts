@@ -1,4 +1,5 @@
 import { DUST_RISE } from './dust-core'
+import { RECOMMENDATION } from './recommendations-core'
 
 // Tiga status kualitas udara yang dipakai di seluruh sistem.
 export const AIR_STATUSES = ['AMAN', 'WASPADA', 'BERBAHAYA'] as const
@@ -78,6 +79,20 @@ export function getPublicConfig() {
     dust_rise: {
       window_min:    DUST_RISE.window_ms / 60_000,
       idle_duty_max: DUST_RISE.idle_duty_max,
+    },
+    recommendation: {
+      filter_life_hours:     RECOMMENDATION.filter_life_hours,
+      filter_dust_accum_max: RECOMMENDATION.filter_dust_accum_max,
+      filter_warn_ratio:     RECOMMENDATION.filter_warn_ratio,
+      residue_window_min:    RECOMMENDATION.residue_window_min,
+      residue_bad_share:     RECOMMENDATION.residue_bad_share,
+      residue_danger_share:  RECOMMENDATION.residue_danger_share,
+      residue_min_duty:      RECOMMENDATION.residue_min_duty,
+      ref_window_hours:      RECOMMENDATION.ref_window_hours,
+      drift_days:            RECOMMENDATION.drift_days,
+      baseline_drift_ppb:    RECOMMENDATION.baseline_drift_ppb,
+      idle_dust_drift_ugm3:  RECOMMENDATION.idle_dust_drift_ugm3,
+      idle_duty_max:         RECOMMENDATION.idle_duty_max,
     },
     poll_interval_ms:                  SAMPLE_INTERVAL_SEC * 1000,
     offline_after_ms:                  OFFLINE_AFTER_MS,

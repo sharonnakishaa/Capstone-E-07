@@ -2,7 +2,7 @@
 
 Dashboard monitoring untuk **Epen**, alat *fume extractor* asap solder di lab DTETI UGM (Capstone E-07).
 
-ESP32 pada alat membaca sensor, menyaring nilai TVOC dengan **Kalman filter**, lalu menentukan status udara dan kecepatan kipas dengan **fuzzy logic**. Hasilnya dikirim ke server ini. Server **tidak menghitung status sendiri**: server hanya menyimpan, menampilkan, dan mengirim notifikasi email.
+ESP32 pada alat membaca sensor, menyaring nilai TVOC dengan **Kalman filter**, lalu menentukan status udara dan kecepatan kipas dengan **fuzzy logic**. Hasilnya dikirim ke server ini. Server **tidak menghitung status sendiri**: server menyimpan, menampilkan, mengirim notifikasi email, dan menyusun [rekomendasi tindakan](#rekomendasi-tindakan) dari data yang sudah tersimpan.
 
 ### Desain alat (ringkas)
 
@@ -21,16 +21,19 @@ ESP32 pada alat membaca sensor, menyaring nilai TVOC dengan **Kalman filter**, l
 - Satu kartu per Epen: status fuzzy, TVOC Kalman dan mentah, duty kipas, RPM, kenaikan debu outlet (nilai mentah saat kursor diarahkan), serta umur data terakhir. Alat yang baru menyala ditandai "Pemanasan sensor".
 - Kartu diurutkan dari yang paling perlu ditangani: BERBAHAYA → WASPADA → OFFLINE → AMAN. Kalau lokasinya lebih dari satu, kartu dikelompokkan per lokasi.
 - Ringkasan jumlah alat per status di bagian atas, dan judul tab browser ikut menampilkan jumlah alat BERBAHAYA/WASPADA.
+- Setiap kartu punya satu baris ringkas [rekomendasi tindakan](#rekomendasi-tindakan), misalnya "⚠ 2 rekomendasi · Perlu tindakan", berwarna sesuai tingkat tertinggi. Datanya diambil setiap 60 detik, terpisah dari polling 5 detik.
 - Klik kartu untuk membuka dashboard detail alat tersebut. Halaman ini bisa dibuka tanpa login, misalnya di monitor lab.
 
 **Dashboard detail (`/index.html?device=<id>`)**
 - Banner status fuzzy terkini (AMAN / WASPADA / BERBAHAYA) sesuai `air_status` yang dikirim ESP32.
 - Indikator koneksi: **TERHUBUNG** kalau umur data terakhir ≤ 15 detik (dihitung terhadap `server_time`), **OFFLINE** kalau lebih lama, lengkap dengan banner "Tidak ada data dari perangkat".
+- Bagian **Rekomendasi** tepat di bawah banner: badge **Kondisi alat** (Baik / Perlu perhatian / Perlu tindakan) dan satu kartu per rekomendasi berisi judul, alasan beserta angkanya, dan daftar tindakan. Warnanya merah untuk tingkat tinggi, kuning untuk sedang, dan biru untuk info. Dimuat ulang setiap 60 detik, saat alat diganti, dan setelah filter dicatat diganti. Lihat [Rekomendasi tindakan](#rekomendasi-tindakan).
 - Kartu TVOC (nilai Kalman, dengan nilai mentah sebagai pembanding), kenaikan debu outlet (dengan nilai diam dan nilai mentah sebagai pembanding, lihat [Debu outlet: nilai mentah dan kenaikan](#debu-outlet-nilai-mentah-dan-kenaikan)), suhu, dan kelembapan.
 - Grafik tren TVOC dengan dua garis (Kalman dan mentah), garis ambang referensi, dan tooltip saat kursor diarahkan ke grafik.
 - Statistik sesi: TVOC tertinggi, terendah, dan rata-rata, baseline TVOC, duty kipas, serta RPM kipas.
-- Panel Info Perangkat: jarak inlet yang direkomendasikan, jam operasi filter (bisa direset Pengelola Lab lewat tombol **Filter diganti…**, beserta nama pencatatnya), rata-rata kenaikan debu outlet pada 30 data terakhir, dan panduan penggunaan. Dashboard tidak memakai batas debu, karena firmware tidak punya batas debu dan belum ada ambang dari data alat.
-- Ambang, label, warna, dan interval diambil dari `/api/config`, tidak di-hardcode di frontend.
+- Panel Info Perangkat: jarak inlet yang direkomendasikan, jam operasi filter (bisa direset Pengelola Lab lewat tombol **Filter diganti…**, beserta nama pencatatnya) dengan batang **Pemakaian filter X%** dan keterangan "batas 200 jam · akumulasi debu Y/2.500 µg/m³·jam", rata-rata kenaikan debu outlet pada 30 data terakhir, serta panduan singkat dengan tautan **Panduan lengkap →**. Kartu debu tidak memakai batas debu sesaat, karena firmware tidak punya batas debu. Kondisi filter dinilai dari jam operasi dan akumulasi debu (lihat [Rekomendasi tindakan](#rekomendasi-tindakan)).
+- Satuan **ppb** (kartu TVOC) dan **µg/m³** (kartu debu) diberi `title` dan ikon (i) yang menjelaskan artinya saat diarahkan, difokuskan, atau disentuh.
+- Ambang, label, warna, interval, dan batas rekomendasi diambil dari `/api/config`, tidak di-hardcode di frontend.
 - Tema terang/gelap dan tampilan responsif sampai lebar 375 px.
 
 **Tren jangka panjang (`/trends.html?device=<id>`)**
@@ -45,6 +48,10 @@ ESP32 pada alat membaca sensor, menyaring nilai TVOC dengan **Kalman filter**, l
 - Ekspor Excel (`.xlsx`) persis untuk rentang yang sedang ditampilkan, maksimal 50.000 baris, dengan baris judul berwarna dan dibekukan. Khusus Pengelola Lab. Ekspor yang berhasil dicatat di [riwayat aktivitas](#riwayat-aktivitas) (siapa, alat, rentang, jumlah baris).
 - **Hapus data** untuk rentang yang sedang ditampilkan (misalnya data dummy dari seed atau sesi uji yang gagal). Khusus Pengelola Lab. Modal konfirmasi menampilkan jumlah baris yang akan hilang, menawarkan ekspor dulu, dan mewajibkan mengetik nama alat. Ringkasan per jam (`sensor_hourly`) di rentang itu ikut dihapus, jadi grafik tren dan jam operasi filter ikut berubah. Penghapusan dicatat di [riwayat aktivitas](#riwayat-aktivitas) (siapa, alat, rentang, jumlah baris).
 
+**Panduan pengguna (`/panduan.html`)**
+- Cara memakai alat, arti status (teks dari `STATUS_META` lewat `/api/config`), arti rekomendasi beserta batasnya (angka dari `/api/config`), arti satuan (ppb, µg/m³, µg/m³·jam, duty cycle, RPM, °C dan %RH), dan siapa yang bisa melihat atau mengubah data.
+- Ditautkan dari tombol **Panduan** di topbar semua halaman, dari halaman login, dan dari panduan singkat di dashboard detail. Bisa dibuka tanpa login.
+
 **Login Pengelola Lab (`/login.html`)**
 - Semua halaman pemantauan bisa dibuka **tanpa login**.
 - Login hanya dibutuhkan untuk aksi yang mengubah atau mengunduh data: **mencatat penggantian filter**, **ekspor Excel**, **Kelola Alat**, dan **Kelola Akun**. Lihat [Login dan akun](#login-dan-akun).
@@ -57,6 +64,7 @@ ESP32 pada alat membaca sensor, menyaring nilai TVOC dengan **Kalman filter**, l
 **Backend**
 - Validasi payload ESP32: tipe, rentang, dan enum. Semua field yang salah dilaporkan sekaligus.
 - Notifikasi email dengan cooldown 15 menit dan pengecualian eskalasi WASPADA → BERBAHAYA. Klaim alert dilakukan secara atomic supaya email tidak terkirim ganda.
+- Rekomendasi tindakan per alat (filter, ruangan, perawatan sensor) dari agregat SQL, dengan cache 60 detik.
 - Simulator ESP32 dan seed data untuk pengujian tanpa hardware.
 
 ## Debu outlet: nilai mentah dan kenaikan
@@ -86,12 +94,69 @@ Lalu `dust_rise_ugm3 = max(0, dust_outlet_ugm3 − nilai diam)` dan `dust_idle_u
 - **Email peringatan** menampilkan nilai mentah ("Debu outlet (nilai mentah sensor)"), supaya jalur `POST /api/sensor` tidak bertambah query.
 - Uji perhitungan tanpa basis data: `npx tsx scripts/check-dust.ts`.
 
+## Rekomendasi tindakan
+
+Dashboard memberi saran tindakan dari data yang sudah tersimpan, supaya pengelola lab tidak perlu menafsirkan angka mentah untuk tahu apa yang harus dilakukan. Rekomendasi dihitung di server dan tidak mengubah `air_status` dari ESP32. Hasilnya tampil di bagian **Rekomendasi** dashboard detail, sebagai satu baris di setiap kartu Ringkasan Lab, dan dijelaskan untuk pengguna di `/panduan.html`.
+
+Logika murninya ada di `lib/recommendations-core.ts` (tanpa basis data, diuji dengan `npx tsx scripts/check-recommendations.ts`). Kuerinya ada di `lib/recommendations.ts`, dan API-nya di [`GET /api/recommendations`](#get-apirecommendations--rekomendasi-tindakan-per-alat).
+
+**Tiga aturan**
+
+| Kategori | Kode | Tingkat | Kapan muncul |
+|---|---|---|---|
+| Filter | `filter_install_unknown` | info | `filter_installed_at` belum dicatat, jadi umur filter tidak bisa dihitung. |
+| Filter | `filter_prepare` | sedang | Pemakaian filter ≥ 90 % dan < 100 %. |
+| Filter | `filter_replace` | tinggi | Pemakaian filter ≥ 100 %. |
+| Ruangan | `room_residue` | sedang / tinggi | Alat online, dan dalam 10 menit terakhir ada ≥ 60 sampel, ≥ 80 % sampel berstatus bukan AMAN, dan rata-rata duty kipas ≥ 50 %. Tingkatnya tinggi kalau ≥ 50 % sampel BERBAHAYA. |
+| Perawatan | `sensor_baseline_drift` | sedang | Median `tvoc_baseline_ppb` di **setiap** dari 3 hari WIB terakhir yang punya data (setelah jendela kondisi awal) berbeda > 200 ppb dari acuan, semuanya ke arah yang sama. |
+| Perawatan | `sensor_idle_dust_drift` | sedang | Median debu outlet saat kipas diam (duty ≤ 30 %) selama 24 jam terakhir naik > 15 µg/m³ dari acuan. |
+
+Urutan di respons: tinggi → sedang → info. Setiap rekomendasi membawa `reason` (alasan beserta angkanya) dan `actions` (daftar tindakan).
+
+**Pemakaian filter** = max(jam operasi ÷ 200 jam, akumulasi debu ÷ 2.500 µg/m³·jam). Bagian yang `null` diabaikan.
+- **Jam operasi** dihitung dengan `filterRuntimeHours()`, sama dengan Info Perangkat.
+- **Akumulasi debu** sejak `filter_installed_at`, dihitung di SQL: Σ max(debu outlet − level diam acuan, 0) untuk sampel saat kipas menyala, × 5 detik ÷ 3600. Jam yang sudah diringkas retensi ikut diperkirakan dari `sensor_hourly`: max(rata-rata debu jam itu − level diam acuan, 0) × jumlah sampel kipas menyala. Kalau bagian ini ikut dihitung, `dust_accum_approx = true` dan dashboard menulis "(perkiraan)".
+- **Level diam acuan** = median debu saat duty ≤ 30 % di jendela kondisi awal. Cadangannya median yang sama dari 24 jam terakhir. Kalau keduanya kosong, akumulasi `null` dan pemakaian filter hanya memakai jam operasi.
+
+**Jendela kondisi awal.** Acuan untuk pemeriksaan sensor diambil dari **72 jam pertama data mentah sejak `filter_installed_at`** (`source: "after_filter_install"`). Kalau filter belum dicatat, atau data mentah sejak pemasangan sudah diringkas retensi (ada `sensor_hourly` sejak jam pemasangan), dipakai 72 jam pertama data mentah yang masih ada (`source: "earliest_raw"`). Dari jendela itu diambil median baseline TVOC dan median debu saat kipas diam. Pemeriksaan sensor hanya memakai data **setelah** jendela berakhir. Sebelum itu `reference.status = "collecting"`, rekomendasi perawatan tidak muncul, dan dashboard menulis "Data kondisi awal alat masih dikumpulkan (72 jam pertama)".
+
+Setiap median debu diam (acuan, 24 jam terakhir, dan cadangan level diam acuan) butuh minimal **120 sampel diam**. Kalau kurang, nilainya dianggap `null`, supaya perbandingan dan akumulasi tidak dihitung dari sampel yang terlalu sedikit.
+
+**Kondisi alat** (`health`): `tindakan` kalau ada rekomendasi tingkat tinggi di kategori filter atau perawatan, `perhatian` kalau ada tingkat sedang di kategori itu, selain itu `baik`. Kategori ruangan **tidak** ikut, karena menggambarkan kondisi ruangan, bukan kondisi alat.
+
+**Pengaturan awal.** Semua angka disimpan di satu tempat, konstanta `RECOMMENDATION` di `lib/recommendations-core.ts`, dan ikut dikirim lewat `/api/config` sehingga dashboard dan halaman Panduan otomatis mengikuti. Nilainya **pengaturan awal**, belum hasil uji umur filter, dan bisa disesuaikan.
+
+| Konstanta | Nilai | Keterangan |
+|---|---|---|
+| `filter_life_hours` | 200 | Batas jam operasi filter. |
+| `filter_dust_accum_max` | 2.500 | Batas akumulasi kenaikan debu outlet (µg/m³·jam). Pada data Capstone Expo 6–7 Nov 2026, debu terakumulasi ±11,6 µg/m³·jam per jam kipas menyala, jadi 2.500 setara ±200 jam pemakaian serupa. |
+| `filter_warn_ratio` | 0,9 | Mulai "Siapkan filter pengganti". |
+| `residue_window_min` | 10 | Jendela pemeriksaan pencemar tersisa (menit). |
+| `residue_min_samples` | 60 | Minimal sampel di jendela itu. |
+| `residue_bad_share` | 0,8 | Porsi sampel bukan AMAN. |
+| `residue_danger_share` | 0,5 | Porsi sampel BERBAHAYA untuk tingkat tinggi. |
+| `residue_min_duty` | 50 | Minimal rata-rata duty kipas (%). |
+| `ref_window_hours` | 72 | Panjang jendela kondisi awal (jam). |
+| `drift_days` | 3 | Jumlah hari WIB terakhir yang harus sama-sama bergeser. |
+| `baseline_drift_ppb` | 200 | Batas pergeseran baseline TVOC. Baseline berubah cukup besar antarhari karena ikut udara ruangan (median 6 Nov ±239 ppb, 7 Nov ±395 ppb), jadi ambangnya dibuat besar dan harus terjadi beberapa hari berturut-turut. |
+| `idle_dust_drift_ugm3` | 15 | Batas kenaikan debu outlet saat diam (µg/m³). Pada expo, level diam bermedian 52,7 µg/m³ (IQR 50,8–54,8). |
+| `idle_duty_max` | 30 | Duty (%) yang dianggap kipas diam, sama dengan `DUST_RISE.idle_duty_max`. |
+| `idle_min_samples` | 120 | Minimal sampel diam untuk setiap median debu diam. |
+| `cache_ms` | 60.000 | Lama hasil disimpan di memori server. |
+
+**Query dan cache.**
+- Semua median (`percentile_cont(0.5) WITHIN GROUP (…)`) dan jumlah dihitung di SQL dengan rentang `(device_id, recorded_at)`, jadi data mentah tidak dimuat ke JavaScript. Baseline harian memakai kueri rekursif yang mencari 3 hari terakhir lewat index, sehingga 60 hari data mentah tidak dipindai seluruhnya.
+- Hasil per alat disimpan di memori server selama **60 detik**. Cache alat itu dihapus saat filter dicatat diganti, dan hasil lama juga tidak dipakai kalau `filter_installed_at` atau `inlet_distance_cm` berubah. Pemeriksaan kedua ini penting di Vercel, karena setiap instance punya memorinya sendiri.
+- Halaman memuat ulang rekomendasi setiap 60 detik, tidak ikut polling 5 detik.
+
+Untuk melihat semua rekomendasi tanpa alat asli, pakai [data simulasi untuk rekomendasi](#data-simulasi-untuk-rekomendasi).
+
 ## Stack
 
 - **Next.js 16** (App Router). Route Handlers ada di `app/api/*`.
 - **Prisma** + **PostgreSQL** (Supabase).
 - **Nodemailer** untuk notifikasi email.
-- Frontend berupa HTML/CSS/JS murni di `public/` (`lab.html`, `index.html`, `logs.html`, `trends.html`, `devices.html`, `accounts.html`, `login.html`), dengan gaya bersama di `public/epen.css` dan helper JavaScript bersama di `public/epen.js` (tema, format angka/waktu WIB, `api()`, modal konfirmasi). Grafiknya SVG buatan sendiri, tanpa library chart. Halaman mengambil data baru dengan polling tiap 5 detik.
+- Frontend berupa HTML/CSS/JS murni di `public/` (`lab.html`, `index.html`, `logs.html`, `trends.html`, `devices.html`, `accounts.html`, `login.html`, `panduan.html`), dengan gaya bersama di `public/epen.css` dan helper JavaScript bersama di `public/epen.js` (tema, format angka/waktu WIB, `api()`, modal konfirmasi). Grafiknya SVG buatan sendiri, tanpa library chart. Halaman mengambil data baru dengan polling tiap 5 detik.
 
 ## Menjalankan secara lokal
 
@@ -115,6 +180,7 @@ npm run simulate            # terminal lain: kirim data seperti ESP32 tiap 5 det
 | `npm run db:studio` | Membuka Prisma Studio di http://localhost:5555 |
 | `npm run db:generate` | Generate ulang Prisma Client |
 | `npm run db:seed` | Isi data awal untuk pengujian |
+| `npm run db:seed:demo` | Isi 5 alat simulasi yang memicu setiap rekomendasi (lihat [Data simulasi untuk rekomendasi](#data-simulasi-untuk-rekomendasi)) |
 | `npm run simulate` | Jalankan simulator ESP32 |
 | `npm run db:retention` | Ringkas data mentah lama per jam lalu hapus (lihat [Retensi data](#retensi-data)) |
 | `npm run user:add` | Buat akun Pengelola Lab atau reset password (lihat [Login dan akun](#login-dan-akun)) |
@@ -125,6 +191,7 @@ Halaman:
 - `/index.html?device=<id>` → dashboard detail satu alat (tanpa `?device=`, yang dibuka adalah alat pertama)
 - `/logs.html?device=<id>` → log data lengkap satu alat
 - `/trends.html?device=<id>&days=30` → tren jangka panjang satu alat (`days` = 7, 30, atau 90)
+- `/panduan.html` → panduan pengguna (cara memakai alat, arti status, rekomendasi, dan satuan)
 
 > **Dependencies.** Yang dibutuhkan saat aplikasi berjalan ada di `dependencies` (`next`, `react`, `@prisma/client`, `exceljs`, `nodemailer`, `dotenv`). Alat build dan pengembangan ada di `devDependencies`: `prisma` (CLI untuk `prisma generate` dan `db push`), `typescript`, `@types/*`, dan `tsx`. Vercel memasang `devDependencies` saat build, jadi `postinstall`/`build` tetap bisa menjalankan `prisma generate`. Jangan set `NPM_CONFIG_PRODUCTION=true` atau perintah install `--omit=dev` di project Vercel, karena `prisma` CLI tidak akan terpasang.
 
@@ -145,6 +212,37 @@ Seed membuat:
 Di akhir, seed mencetak `device_id` setiap alat dan perintah simulator yang siap disalin. Seed aman dijalankan ulang: user dan device di-upsert, log dan ringkasan lama milik device itu dihapus, dan `last_alert_at` direset supaya alur email bisa diuji dari awal. Alat hasil seed sebelumnya yang tidak termasuk N dinonaktifkan, jadi tidak muncul di Ringkasan Lab.
 
 > **Perhatian:** lokal dan Production memakai database Supabase yang sama. Seed juga mengubah data yang terlihat di `capstone-e-07.vercel.app`.
+
+### Data simulasi untuk rekomendasi
+
+Rekomendasi filter dan perawatan sensor butuh data ratusan jam atau beberapa hari, jadi fitur ini diperiksa dengan uji logika (`scripts/check-recommendations.ts`) dan data simulasi yang memicu setiap rekomendasi.
+
+```bash
+npm run db:seed:demo                       # hanya menampilkan host basis data dan peringatan, tidak mengubah apa pun
+npm run db:seed:demo -- --yes              # isi 5 alat simulasi
+npm run db:seed:demo -- --cleanup --yes    # hapus semua alat simulasi beserta datanya
+```
+
+> **Peringatan:** skrip menulis alat dan ribuan baris data ke basis data di `DATABASE_URL`, dan menolak berjalan tanpa `--yes`. Sebaiknya jalankan di basis data pengembangan, bukan basis data yang dipakai alat asli. Kalau terpaksa memakai basis data yang sama, hapus lagi dengan `--cleanup` setelah selesai.
+
+Semua alat simulasi bernama berawalan `[SIMULASI]`, berlokasi "Data simulasi", ber-MAC `24:6F:28:00:01:01` … `:05`, dan dimiliki akun pengelola aktif pertama. Data mentahnya dibuat dengan `DeviceSimulator` (skenario `normal`), lalu baseline TVOC dan debu outlet digeser ke nilai yang diminta. TVOC mentah, Kalman, dan baseline digeser bersama, jadi status fuzzy tidak berubah.
+
+| Alat | Data | Rekomendasi yang diharapkan |
+|---|---|---|
+| `[SIMULASI] Filter perlu diganti` | Filter dipasang 12 hari lalu; 205 jam kipas menyala di `sensor_hourly` (debu rata-rata ±65 µg/m³) + 3 jam data mentah | `filter_replace` · Perlu tindakan |
+| `[SIMULASI] Siapkan filter pengganti` | Sama, tetapi 185 jam | `filter_prepare` · Perlu perhatian |
+| `[SIMULASI] Sensor bergeser` | Filter dipasang 7 hari lalu; 2 jam data per hari. Tiga hari pertama baseline ±240 ppb dan debu diam ±52 µg/m³, tiga hari terakhir ±480 ppb dan ±70 µg/m³ | `sensor_baseline_drift`, `sensor_idle_dust_drift` · Perlu perhatian |
+| `[SIMULASI] Pencemar tersisa` | Hanya didaftarkan (filter baru). Datanya dikirim lewat simulator skenario `residue` | `room_residue` (tinggi) setelah ±8–10 menit simulator berjalan · kondisi alat tetap Baik |
+| `[SIMULASI] Normal` | Filter baru; 3 jam data mentah normal | tidak ada · Baik |
+
+- Di akhir, skrip mencetak `device_id` tiap alat, rekomendasi yang diharapkan, dan perintah simulator untuk alat "Pencemar tersisa":
+  ```bash
+  npm run simulate -- --device=<id Pencemar tersisa> --scenario=residue
+  ```
+  Biarkan simulator tetap berjalan selama mengambil screenshot. Kalau dihentikan, alat menjadi offline dan rekomendasinya hilang. Simulator mengirim lewat `POST /api/sensor`, jadi **email peringatan ikut terkirim** ke `ALERT_EMAIL_TO`. Kosongkan variabel itu di `.env` lokal kalau tidak ingin ada email.
+- Aman dijalankan ulang: alat yang sudah ada dipakai lagi berdasarkan MAC (`device_id` tetap), lalu log dan ringkasan per jamnya dihapus sebelum diisi ulang.
+- Alat baru dicatat sebagai "mendaftarkan alat" dan `--cleanup` dicatat sebagai "menghapus permanen alat" di [riwayat aktivitas](#riwayat-aktivitas), atas nama akun pengelola aktif pertama.
+- Alat yang datanya diisi langsung (tanpa simulator) tampil **OFFLINE** di Ringkasan Lab. Rekomendasinya tetap muncul.
 
 ## Mendaftarkan alat
 
@@ -188,7 +286,7 @@ npm run simulate -- --all --scenario=normal,spike,offline    # skenario dibagi b
 
 | Opsi | Default | Keterangan |
 |---|---|---|
-| `--scenario` | `normal` | `normal`, `spike`, atau `offline`. Bisa beberapa, dipisah koma, dan dibagikan bergiliran ke tiap alat. |
+| `--scenario` | `normal` | `normal`, `spike`, `offline`, atau `residue`. Bisa beberapa, dipisah koma, dan dibagikan bergiliran ke tiap alat. |
 | `--device` | device aktif pertama di database | UUID device tujuan. Bisa beberapa, dipisah koma. |
 | `--all` | — | Jalankan satu ESP32 virtual untuk setiap device aktif. |
 | `--url` | `http://localhost:3000` | Alamat server, misalnya `https://capstone-e-07.vercel.app` |
@@ -202,6 +300,7 @@ Dengan beberapa alat, setiap baris log diberi awalan nama alat, dan waktu kirim 
 | `normal` | Siklus menyolder biasa: satu sesi 40–120 detik setiap ±2–5 menit, sesekali masuk WASPADA/BERBAHAYA. Debu outlet rendah (±8 µg/m³). | Tampilan normal, grafik, statistik |
 | `spike` | Asap jauh lebih pekat dan sering, sebagian besar BERBAHAYA. Filter dibuat lebih bocor (debu outlet ±26 µg/m³). | Banner merah, email alert dan eskalasi, debu outlet tinggi |
 | `offline` | Seperti `normal`, tapi tiap 60 detik berhenti mengirim selama 30 detik. | Indikator TERHUBUNG/OFFLINE |
+| `residue` | Asap pekat bertahan: sesi menyolder 5–10 menit dengan jeda 5–15 detik dan puncak 1.000–1.400 ppb. Setelah pemanasan, status hampir terus WASPADA/BERBAHAYA dan duty kipas ±75–100 %. | Rekomendasi `room_residue` (muncul ±8–10 menit setelah simulator berjalan) |
 
 Simulator di `scripts/lib/simulation.ts` terdiri dari dua bagian.
 
@@ -221,11 +320,11 @@ Simulator di `scripts/lib/simulation.ts` terdiri dari dua bagian.
 
 ## Login dan akun
 
-Hanya ada satu jenis akun, **Pengelola Lab** (aslab, PIC alat, atau tim Epen), jadi server tidak memeriksa role: akun yang login dan aktif boleh melakukan semua aksi pengelola. Kolom `users.role` di database tidak dipakai aplikasi (selalu `pengelola`) dan dibiarkan supaya tidak perlu migrasi. Pengunjung tanpa login tetap bisa melihat Ringkasan Lab, dashboard detail, dan halaman log.
+Hanya ada satu jenis akun, **Pengelola Lab** (aslab, PIC alat, atau tim Epen), jadi server tidak memeriksa role: akun yang login dan aktif boleh melakukan semua aksi pengelola. Kolom `users.role` di database tidak dipakai aplikasi (selalu `pengelola`) dan dibiarkan supaya tidak perlu migrasi. Pengunjung tanpa login tetap bisa melihat Ringkasan Lab, dashboard detail (termasuk rekomendasi), halaman log, tren, dan Panduan.
 
 | Aksi | Tanpa login | Pengelola Lab |
 |---|---|---|
-| Ringkasan Lab, dashboard detail, halaman log | ✅ | ✅ |
+| Ringkasan Lab, dashboard detail (termasuk rekomendasi), halaman log, tren, Panduan | ✅ | ✅ |
 | Catat penggantian filter | ❌ | ✅ |
 | Kelola Alat (daftarkan, ubah, nonaktifkan, hapus alat nonaktif) | ❌ | ✅ |
 | Kelola Akun (buat akun, reset password, nonaktifkan, ganti password sendiri) | ❌ | ✅ |
@@ -322,6 +421,8 @@ app/
     config/route.ts     GET /api/config — konfigurasi untuk frontend
     overview/route.ts   GET /api/overview — status terkini semua alat (Ringkasan Lab)
     trends/route.ts     GET /api/trends — rekap harian satu alat (halaman Tren)
+    recommendations/route.ts
+                        GET /api/recommendations — rekomendasi tindakan per alat
     devices/route.ts    GET /api/devices — daftar device + info filter
     devices/[id]/filter/route.ts
                         POST — catat penggantian filter
@@ -342,6 +443,9 @@ lib/
   sensor.ts             Satu sumber konfigurasi: status, ambang relatif baseline, interval
   dust-core.ts          Nilai diam dan kenaikan debu outlet (fungsi murni + konstanta DUST_RISE)
   dust.ts               Ambil jendela 10 menit dari database lalu hitung kenaikan debu
+  recommendations-core.ts
+                        Aturan rekomendasi, konstanta RECOMMENDATION, dan kondisi alat (fungsi murni)
+  recommendations.ts    Kueri agregat untuk rekomendasi + cache per alat 60 detik
   validation.ts         Validasi payload POST dari ESP32, input alat, dan input akun
   users.ts              Kolom akun yang aman dikirim ke frontend
   range.ts              Validasi rentang from/to (halaman log, ekspor, hapus data)
@@ -366,19 +470,25 @@ public/
   devices.html          Kelola Alat — daftarkan, ubah, nonaktifkan, hapus alat nonaktif (khusus pengelola)
   accounts.html         Kelola Akun — akun pengelola dan ganti password sendiri (khusus pengelola)
   login.html            Login Pengelola Lab (termasuk langkah ganti password sementara)
-  epen.js               Helper bersama semua halaman: tema, $, esc, format angka/waktu WIB, api(), modal konfirmasi
+  panduan.html          Panduan pengguna: cara memakai alat, arti status, rekomendasi, satuan, dan akses
+  epen.js               Helper bersama semua halaman: tema, $, esc, format angka/waktu WIB, api(), modal konfirmasi, keterangan satuan (i)
   auth.js               Widget Masuk/Keluar + tautan Kelola Alat untuk semua halaman (dimuat setelah epen.js)
   epen.css              Token warna/tipografi dan komponen bersama semua halaman
   manifest.webmanifest  Web app manifest (nama, ikon, warna tema, halaman awal)
 scripts/
   lib/simulation.ts     Port logika firmware (Kalman, fuzzy, fase) + model lingkungan
   lib/args.ts           parseArgs() bersama untuk opsi --key=value semua script
+  lib/demo-data.ts      Pembuat data 5 alat simulasi rekomendasi (tanpa database)
   seed.ts               Seed user, device, dan data historis
+  seed-recommendations.ts
+                        Seed alat simulasi yang memicu setiap rekomendasi (db:seed:demo)
   simulate.ts           Simulator ESP32
   retention.ts          Jalankan retensi data secara manual
   user-add.ts           Buat akun Pengelola Lab / reset password
   device-add.ts         Daftarkan alat berdasarkan MAC address
   check-dust.ts         Uji perhitungan kenaikan debu outlet (tanpa database)
+  check-recommendations.ts
+                        Uji aturan rekomendasi dan kondisi alat (tanpa database)
 docs/
   TESTING.md            Checklist uji manual fungsional dashboard
 vercel.json             Jadwal Vercel Cron (retensi data harian)
@@ -388,7 +498,11 @@ vercel.json             Jadwal Vercel Cron (retensi data harian)
 
 Checklist uji manual, yaitu matriks uji fungsional dashboard, ada di [`docs/TESTING.md`](docs/TESTING.md).
 
-Uji otomatis perhitungan kenaikan debu outlet (tanpa basis data): `npx tsx scripts/check-dust.ts`.
+Uji otomatis tanpa basis data:
+- Perhitungan kenaikan debu outlet: `npx tsx scripts/check-dust.ts`.
+- Aturan rekomendasi dan kondisi alat: `npx tsx scripts/check-recommendations.ts`.
+
+Rekomendasi dengan data di basis data diperiksa memakai [data simulasi untuk rekomendasi](#data-simulasi-untuk-rekomendasi) (bagian Q di `docs/TESTING.md`).
 
 ## Variabel environment
 
@@ -830,6 +944,80 @@ Endpoint ini dipanggil dari tombol **Filter diganti…** di panel Info Perangkat
 
 > **Wajib login sebagai Pengelola Lab** (cookie `epen_session`). User yang mencatat disimpan di `filter_installed_by`, dan namanya muncul sebagai `filter_installed_by_name` di respons ini dan di `GET /api/devices`.
 
+Setelah berhasil, cache [rekomendasi](#rekomendasi-tindakan) alat itu dihapus, jadi pemakaian filter langsung dihitung ulang dari waktu pemasangan baru.
+
+---
+
+### `GET /api/recommendations` — rekomendasi tindakan per alat
+
+Terbuka tanpa login, sama seperti `/api/overview`. Aturan dan angka batasnya dijelaskan di [Rekomendasi tindakan](#rekomendasi-tindakan).
+
+| Permintaan | Respons |
+|---|---|
+| `GET /api/recommendations?device_id=<uuid>` | Satu objek untuk alat itu (alat aktif maupun nonaktif) |
+| `GET /api/recommendations` | `{ "data": [ … ] }` untuk semua alat aktif, urut seperti `/api/devices`, dihitung paralel |
+
+**`200 OK`** (satu alat)
+
+```json
+{
+  "device_id": "uuid-perangkat",
+  "generated_at": "2026-12-27T13:37:30.115Z",
+  "health": "tindakan",
+  "filter": {
+    "installed_at": "2026-12-15T13:32:33.007Z",
+    "runtime_hours": 206.87,
+    "life_hours": 200,
+    "dust_accum_ugm3h": 2604.6,
+    "dust_accum_max": 2500,
+    "dust_accum_approx": true,
+    "usage_percent": 104.2
+  },
+  "reference": {
+    "status": "collecting",
+    "source": "earliest_raw",
+    "from": "2026-12-27T10:32:33.007Z",
+    "to": "2026-12-30T10:32:33.007Z",
+    "baseline_ppb": 243,
+    "idle_dust_ugm3": 52.3
+  },
+  "recommendations": [
+    {
+      "code": "filter_replace",
+      "category": "filter",
+      "severity": "tinggi",
+      "title": "Filter perlu diganti",
+      "reason": "Kipas sudah menyala 206,9 jam (batas 200 jam); akumulasi debu 2.605 dari 2.500 µg/m³·jam (perkiraan).",
+      "actions": [
+        "Ganti karbon aktif dan HEPA.",
+        "Tekan \"Filter diganti…\" di Info Perangkat agar penghitung umur filter mulai dari nol.",
+        "Tangani filter bekas sebagai limbah B3 laboratorium."
+      ],
+      "data": { "runtime_hours": 206.87, "life_hours": 200, "dust_accum_ugm3h": 2604.6, "dust_accum_max": 2500, "dust_accum_approx": true, "usage_percent": 104.2 }
+    }
+  ]
+}
+```
+
+| Field | Keterangan |
+|---|---|
+| `generated_at` | Waktu hasil dihitung. Bisa sampai 60 detik lebih tua dari waktu permintaan karena cache. |
+| `health` | `baik`, `perhatian`, atau `tindakan`, dari rekomendasi kategori filter dan perawatan saja. |
+| `filter.runtime_hours` | Sama dengan `filter_runtime_hours` di `/api/devices`. `null` kalau `filter_installed_at` kosong. |
+| `filter.dust_accum_ugm3h` | Akumulasi kenaikan debu outlet sejak filter dipasang (µg/m³·jam). `null` kalau level diam acuan belum ada. |
+| `filter.dust_accum_approx` | `true` kalau sebagian akumulasi diperkirakan dari `sensor_hourly`. |
+| `filter.usage_percent` | max(jam ÷ `life_hours`, akumulasi ÷ `dust_accum_max`) × 100, satu desimal. `null` kalau keduanya kosong. |
+| `reference.status` | `ready` kalau sudah ada data setelah jendela kondisi awal berakhir, selain itu `collecting`. |
+| `reference.source` | `after_filter_install` atau `earliest_raw`. `from`/`to` adalah rentang jendela (`null` kalau belum ada data). |
+| `reference.baseline_ppb`, `reference.idle_dust_ugm3` | Median baseline TVOC dan median debu saat diam di jendela itu. `idle_dust_ugm3` bernilai `null` kalau sampel diam < 120. |
+| `recommendations[]` | Urut tinggi → sedang → info. `category`: `filter`, `ruangan`, atau `perawatan`. `data` berisi angka yang dipakai aturan itu. |
+
+| Kode | Kapan terjadi |
+|---|---|
+| `400` | `device_id` diisi tetapi bukan UUID |
+| `404` | Device dengan `device_id` itu tidak ditemukan |
+| `500` | Kesalahan server atau database |
+
 ---
 
 ### `GET /api/config` — konfigurasi tampilan (opsional)
@@ -847,6 +1035,20 @@ Endpoint ini mengembalikan konfigurasi dari `lib/sensor.ts` supaya frontend tida
   "sensor_warmup_sec": 45,
   "outlet_dust": { "window": 30 },
   "dust_rise": { "window_min": 10, "idle_duty_max": 30 },
+  "recommendation": {
+    "filter_life_hours": 200,
+    "filter_dust_accum_max": 2500,
+    "filter_warn_ratio": 0.9,
+    "residue_window_min": 10,
+    "residue_bad_share": 0.8,
+    "residue_danger_share": 0.5,
+    "residue_min_duty": 50,
+    "ref_window_hours": 72,
+    "drift_days": 3,
+    "baseline_drift_ppb": 200,
+    "idle_dust_drift_ugm3": 15,
+    "idle_duty_max": 30
+  },
   "poll_interval_ms": 5000,
   "offline_after_ms": 15000
 }
@@ -861,3 +1063,5 @@ Endpoint ini mengembalikan konfigurasi dari `lib/sensor.ts` supaya frontend tida
 `tvoc_threshold_above_baseline_ppb` dipakai untuk garis referensi grafik: garis digambar di `tvoc_baseline_ppb` + nilai ini, per alat. Kalau baseline belum ada (pemanasan), garis tidak digambar. Nilainya harus sama dengan fungsi keanggotaan fuzzy di firmware. Setiap kali firmware berubah, samakan `TVOC_THRESHOLD_ABOVE_BASELINE_PPB` di `lib/sensor.ts` dengan `EPEN_FZ_X_A` dan `EPEN_FZ_X_C` di `epen_config.h`. Status yang tampil tetap berasal dari `air_status` yang dikirim ESP32.
 
 `sensor_warmup_sec` dipakai untuk teks "Pemanasan sensor".
+
+`recommendation`: batas dan ambang [rekomendasi tindakan](#rekomendasi-tindakan) dari konstanta `RECOMMENDATION` di `lib/recommendations-core.ts`. Dipakai untuk keterangan batang pemakaian filter, catatan "72 jam pertama" di dashboard, dan semua angka di halaman Panduan. Jumlah sampel minimum dan lama cache tidak dikirim karena tidak ditampilkan. Rekomendasinya sendiri tetap dihitung di server.

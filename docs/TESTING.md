@@ -82,9 +82,9 @@ Karena hardware belum tersambung, data perangkat berasal dari simulator ESP32 (`
 | E-01 | Jarak inlet | Amati panel Info Perangkat. | Menampilkan **5 cm** (nilai `inlet_distance_cm` device). Panduan juga menyebut ±5 cm. | | |
 | E-02 | Jam operasi filter | Bandingkan dengan `filter_runtime_hours` di `GET /api/devices`. | Nilai jam sesuai, disertai tanggal pemasangan filter (WIB). | | |
 | E-03 | Data terakhir | Amati item "Data Terakhir". | Menampilkan umur data (misalnya "3 detik lalu") dan tanggal-jam WIB. | | |
-| E-04 | Panduan penggunaan | Baca panduan. | Ada 3 poin: posisi alat di samping titik solder, inlet menghadap sumber asap, dan susunan filter karbon aktif → kipas → HEPA. | | |
+| E-04 | Panduan penggunaan | Baca panduan, lalu klik **Panduan lengkap →**. | Ada 3 poin: posisi alat di samping titik solder, inlet menghadap sumber asap, dan susunan filter karbon aktif → kipas → HEPA. Tautan membuka `/panduan.html`. | | |
 | E-05 | Kenaikan debu rata-rata | Jalankan simulator `normal` selama ≥ 3 menit. | Item "Kenaikan Debu Rata-rata" menampilkan rata-rata kenaikan 30 data terakhir dengan keterangan "30 data terakhir. Perkiraan dari data 10 menit terakhir; …", sama dengan angka "Rata-rata" di kartu debu. | | |
-| E-06 | Tanpa batas filter | Jalankan simulator `spike` selama ≥ 3 menit. | Walaupun debu tinggi, tidak ada kotak status filter, warna peringatan, atau teks "periksa filter". Panduan tampil selebar panel. | | |
+| E-06 | Tanpa batas debu sesaat | Jalankan simulator `spike` selama ≥ 3 menit pada alat dengan filter baru. | Walaupun debu tinggi, kartu debu dan Info Perangkat tidak menampilkan warna peringatan atau teks "periksa filter". Batang **Pemakaian filter** tetap rendah, karena kondisi filter dinilai dari jam operasi dan akumulasi debu, bukan dari debu sesaat (lihat bagian Q). | | |
 | E-07 | Catat penggantian filter | Masuk sebagai Pengelola Lab. Klik **Filter diganti…**, biarkan waktu default (sekarang), lalu klik **Simpan**. | Form tertutup dan muncul pesan hijau "Penggantian filter tercatat". Jam operasi filter kembali ke ±0 jam, dan tanggal pemasangan berubah ke waktu sekarang dengan keterangan "dicatat oleh <nama>". Nilainya tetap sama setelah halaman dimuat ulang. | | |
 | E-08 | Catat penggantian mundur | Klik **Filter diganti…**, isi waktu 1 jam yang lalu, lalu klik **Simpan**. | Jam operasi filter menjadi ±1 jam (kalau simulator berjalan selama satu jam itu). | | |
 | E-09 | Validasi waktu filter | Klik **Filter diganti…**, ubah waktu ke besok (ketik manual kalau pemilih tanggal membatasi), lalu klik **Simpan**. | Muncul pesan merah "installed_at tidak boleh di masa depan", dan data tidak berubah. Tombol **Batal** menutup form tanpa menyimpan. | | |
@@ -166,11 +166,11 @@ Perintah untuk H-04 (PowerShell 7). Simpan payload BERBAHAYA dengan MAC alat has
 | ID | Komponen | Langkah | Hasil yang diharapkan | Hasil | Catatan |
 |---|---|---|---|---|---|
 | J-01 | Tema gelap | Klik tombol tema di topbar. | Semua komponen berganti ke tema gelap, termasuk grafik, legend, banner, dan badge. Tooltip tombol berubah menjadi "Beralih ke mode terang". Pilihan tema tersimpan setelah halaman dimuat ulang, dan halaman tidak sempat berkedip terang saat dimuat. | | |
-| J-02 | Tema di halaman lain | Setelah memilih tema gelap, buka `/logs.html`, `/trends.html`, `/devices.html`, `/accounts.html`, dan `/login.html`. | Semua halaman memakai tema yang sama. Di Ringkasan Lab, dashboard, dan Tren, mengganti tema langsung menggambar ulang warna kartu/grafik. | | |
+| J-02 | Tema di halaman lain | Setelah memilih tema gelap, buka `/logs.html`, `/trends.html`, `/devices.html`, `/accounts.html`, `/panduan.html`, dan `/login.html`. | Semua halaman memakai tema yang sama. Di Ringkasan Lab, dashboard, dan Tren, mengganti tema langsung menggambar ulang warna kartu/grafik. | | |
 | J-03 | Tablet (≤ 1100 px) | Ubah lebar jendela ke ±1000 px. | Kartu metrik jadi 2 kolom, dan grafik serta statistik bertumpuk. | | |
 | J-04 | Ponsel 375 px | DevTools → *device toolbar* → iPhone SE. | Kartu 1 kolom dan topbar terlipat. Tidak ada scroll horizontal di halaman; tabel bisa digeser di dalam kartunya sendiri. | | |
 | J-05 | Halaman log 375 px | Ulangi J-04 di `/logs.html`. | Form ekspor tersusun rapi, tombol Ekspor selebar layar, dan tabel bisa digeser di dalam kartu. | | |
-| J-06 | File bersama | Buka ketujuh halaman (`lab`, `index`, `logs`, `trends`, `devices`, `accounts`, `login`) dengan DevTools → Console dan Network terbuka. | `/epen.js` dimuat `200` di setiap halaman (dan `/auth.js` sesudahnya, kecuali di login). Console tidak menampilkan error seperti "Identifier … has already been declared" atau "… is not defined". | | |
+| J-06 | File bersama | Buka kedelapan halaman (`lab`, `index`, `logs`, `trends`, `devices`, `accounts`, `login`, `panduan`) dengan DevTools → Console dan Network terbuka. | `/epen.js` dimuat `200` di setiap halaman (dan `/auth.js` sesudahnya, kecuali di login). Console tidak menampilkan error seperti "Identifier … has already been declared" atau "… is not defined". | | |
 
 ## K. Retensi data
 
@@ -291,6 +291,38 @@ Prasyarat: dua akun pengelola (A dan B), dua browser atau satu jendela biasa + s
 
 ---
 
+## Q. Rekomendasi tindakan dan panduan
+
+Fitur ini diperiksa dengan uji logika dan **data simulasi**, bukan dengan alat asli, karena rekomendasi filter dan perawatan butuh data ratusan jam atau beberapa hari. Lihat README → *Rekomendasi tindakan* dan *Data simulasi untuk rekomendasi*.
+
+Prasyarat:
+1. **Peringatan basis data:** `npm run db:seed:demo -- --yes` menulis 5 alat `[SIMULASI]` dan ribuan baris data ke basis data di `DATABASE_URL`. Sebaiknya pakai basis data pengembangan. Sebelum menjalankan, pastikan di Kelola Alat tidak ada alat asli ber-MAC `24:6F:28:00:01:…`, karena `--cleanup` menghapus semua alat dengan awalan itu.
+2. `npm run dev` berjalan, lalu `npm run db:seed:demo -- --yes`. Catat `device_id` yang dicetak.
+3. Untuk Q-08: `npm run simulate -- --device=<id Pencemar tersisa> --scenario=residue`, biarkan berjalan ≥ 10 menit. Simulator mengirim email peringatan sungguhan ke `ALERT_EMAIL_TO`; kosongkan variabel itu kalau tidak ingin ada email.
+4. Setelah semua uji selesai: Q-17 (`--cleanup`).
+
+| ID | Komponen | Langkah | Hasil yang diharapkan | Hasil | Catatan |
+|---|---|---|---|---|---|
+| Q-01 | Uji logika | `npx tsx scripts/check-recommendations.ts` | Semua baris `OK`, diakhiri "Semua uji lolos." dan exit code 0. | | |
+| Q-02 | Pengaman seed | `npm run db:seed:demo` (tanpa `--yes`), lalu `npm run db:seed:demo -- --cleanup`. | Keduanya menampilkan host basis data dan peringatan, lalu berhenti dengan exit code 1. Tidak ada alat yang dibuat atau dihapus. | | |
+| Q-03 | Seed demo | `npm run db:seed:demo -- --yes`, lalu buka Ringkasan Lab. | Lima alat berawalan `[SIMULASI]` tampil di grup "Data simulasi". Terminal mencetak `device_id`, rekomendasi yang diharapkan, dan perintah simulator. Riwayat aktivitas mencatat "mendaftarkan alat" untuk alat yang baru dibuat. | | |
+| Q-04 | Filter perlu diganti | Buka dashboard detail `[SIMULASI] Filter perlu diganti`. | Bagian Rekomendasi: badge **Kondisi alat: Perlu tindakan** (merah) dan kartu merah "Tinggi · Filter — Filter perlu diganti" dengan alasan berisi jam (> 200) dan akumulasi debu "(perkiraan)". Catatan "Data kondisi awal alat masih dikumpulkan (72 jam pertama)…" tampil. Di Info Perangkat, batang Pemakaian filter > 100 % berwarna merah dengan keterangan "batas 200 jam · akumulasi debu …/2.500 µg/m³·jam (perkiraan)". | | |
+| Q-05 | Siapkan filter pengganti | Buka `[SIMULASI] Siapkan filter pengganti`. | Badge **Perlu perhatian** (kuning) dan kartu kuning "Sedang · Filter — Siapkan filter pengganti". Batang pemakaian 90–99 % berwarna kuning. | | |
+| Q-06 | Sensor bergeser | Buka `[SIMULASI] Sensor bergeser`. | Badge **Perlu perhatian** dan dua kartu kuning "Sedang · Perawatan sensor": baseline TVOC (acuan ±240 ppb dan tiga nilai harian ±480 ppb beserta tanggalnya) serta debu outlet saat diam (acuan ±52, sekarang ±70 µg/m³). Tidak ada catatan "kondisi awal masih dikumpulkan". | | |
+| Q-07 | Normal | Buka `[SIMULASI] Normal`. | Badge **Kondisi alat: Baik** dan satu baris "Tidak ada tindakan yang perlu dilakukan saat ini." Batang pemakaian ±1 % hijau. | | |
+| Q-08 | Pencemar tersisa | Dengan simulator `residue` berjalan ≥ 10 menit, buka `[SIMULASI] Pencemar tersisa` dan tunggu ≤ 60 detik. | Kartu merah "Tinggi · Ruangan — Asap belum turun walau kipas sudah bekerja" dengan alasan "Status belum kembali Aman selama 10 menit walaupun kipas rata-rata berputar …%" dan tindakan buka pintu/jendela, exhaust fan, posisi inlet ±5 cm, dan jeda menyolder. Badge kondisi alat tetap **Baik**. | | |
+| Q-09 | Rekomendasi hilang | Hentikan simulator `residue`, tunggu ±20 detik sampai alat OFFLINE, lalu tunggu ≤ 60 detik. | Kartu "Asap belum turun" hilang, karena aturan ruangan hanya dinilai saat alat online. | | |
+| Q-10 | Filter belum dicatat | Buka alat yang `filter_installed_at`-nya kosong (atau buat alat baru di Kelola Alat). | Kartu biru "Info · Filter — Waktu pemasangan filter belum dicatat". Badge kondisi alat **Baik**, dan batang pemakaian tidak tampil. | | |
+| Q-11 | Catat filter diganti | Masuk sebagai Pengelola Lab. Di `[SIMULASI] Filter perlu diganti`, klik **Filter diganti…** lalu **Simpan**. | Tanpa menunggu 60 detik, kartu "Filter perlu diganti" hilang, badge menjadi **Baik**, dan batang pemakaian kembali ±0 %. | | |
+| Q-12 | Ringkasan Lab | Buka Ringkasan Lab dan tunggu ≤ 60 detik. | Kartu alat simulasi menampilkan satu baris, misalnya "⚠ 1 rekomendasi · Perlu tindakan" (merah), "⚠ 2 rekomendasi · Perlu perhatian" (kuning), atau "✓ Kondisi alat baik". Di DevTools → Network, `/api/recommendations` dipanggil sekali per menit, sedangkan `/api/overview` tetap tiap 5 detik. | | |
+| Q-13 | API | `curl http://localhost:3000/api/recommendations`, `…?device_id=<id>`, `…?device_id=bukan-uuid`, dan `…?device_id=<uuid acak>`. | Berturut-turut: `{ "data": [ … ] }` untuk semua alat aktif; satu objek; `400`; `404`. Permintaan kedua untuk alat yang sama dalam 60 detik menghasilkan `generated_at` yang sama (cache). Tanpa login tetap `200`. | | |
+| Q-14 | Halaman Panduan | Klik tombol **Panduan** di topbar Ringkasan Lab, dashboard, log, tren, Kelola Alat, dan Kelola Akun, serta tautan "Panduan pengguna" di halaman login. | Semua membuka `/panduan.html`. Teks status sama dengan `statuses` di `/api/config`, dan semua angka batas (200 jam, 2.500, 90 %, 10 menit, 80 %, 50 %, 72 jam, 3 hari, 200 ppb, 15 µg/m³, 45 detik, baseline + 207 / + 359 ppb) sama dengan `/api/config`. | | |
+| Q-15 | Keterangan satuan | Arahkan kursor ke ikon (i) di samping "ppb" dan "µg/m³" (dashboard) serta "ppb TVOC" (Ringkasan Lab). Ulangi dengan menyentuh ikon di mode ponsel DevTools. | Muncul satu kalimat arti satuan (ppb: bagian per miliar, 1.000 ppb = 1 ppm; µg/m³: mikrogram partikel per meter kubik). Menyentuh ikon di kartu Ringkasan Lab **tidak** membuka dashboard detail, dan keterangannya tetap terbuka walau kartu diperbarui tiap 5 detik. | | |
+| Q-16 | Tampilan | Ulangi Q-04 dan Q-12 di lebar 375 px dan ±800 px, tema terang dan gelap. Buka juga `/panduan.html`. | Kartu rekomendasi satu kolom di ponsel, tidak ada scroll horizontal, warna merah/kuning/biru tetap terbaca di kedua tema. Di topbar ponsel, ikon Panduan berada di baris kedua di samping pemilih alat (dashboard, log, tren). | | |
+| Q-17 | Bersihkan | `npm run db:seed:demo -- --cleanup --yes`. | Kelima alat simulasi hilang dari Ringkasan Lab dan Kelola Alat. Riwayat aktivitas mencatat "menghapus permanen alat … beserta N baris log" untuk tiap alat. Alat lain tidak berubah. | | |
+
+---
+
 ## Ringkasan hasil
 
 | Bagian | Jumlah uji | Lulus | Gagal | Tidak diuji |
@@ -311,4 +343,5 @@ Prasyarat: dua akun pengelola (A dan B), dua browser atau satu jendela biasa + s
 | N. Kelola Alat | 11 | | | |
 | O. Tren jangka panjang | 8 | | | |
 | P. Kelola Akun | 23 | | | |
-| **Total** | **159** | | | |
+| Q. Rekomendasi tindakan dan panduan | 17 | | | |
+| **Total** | **176** | | | |

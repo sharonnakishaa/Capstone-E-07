@@ -2,7 +2,7 @@ import { StatusLabel as AirStatus, SAMPLE_INTERVAL_SEC } from '../../lib/sensor'
 import { toWibWallClock } from '../../lib/wib'
 
 // Pilihan skenario simulasi alat.
-export type Scenario = 'normal' | 'spike' | 'offline'
+export type Scenario = 'normal' | 'spike' | 'offline' | 'residue'
 
 // Jeda kirim data simulasi, sama dengan alat sungguhan.
 export const TICK_SEC = SAMPLE_INTERVAL_SEC
@@ -210,6 +210,7 @@ const PROFILES: Record<Scenario, ScenarioProfile> = {
   normal:  { idleSec: [60, 180], solderSec: [40, 120], peakPpb: [200, 700],  filterLeak: 0.02 },
   spike:   { idleSec: [20, 60],  solderSec: [60, 150], peakPpb: [700, 1300], filterLeak: 0.06 },
   offline: { idleSec: [60, 180], solderSec: [40, 120], peakPpb: [200, 700],  filterLeak: 0.02 },
+  residue: { idleSec: [5, 15],   solderSec: [300, 600], peakPpb: [1000, 1400], filterLeak: 0.06 },
 }
 
 // Angka perkiraan kondisi ruangan, panas solder, asap, dan kipas.

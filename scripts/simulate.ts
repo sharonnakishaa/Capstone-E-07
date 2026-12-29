@@ -6,7 +6,7 @@ import { WIB_TZ } from '../lib/wib'
 
 // Pola putus sambung untuk skenario offline dan daftar skenario yang tersedia.
 const OFFLINE_CYCLE = { onlineSec: 60, offlineSec: 30 }
-const SCENARIOS: Scenario[] = ['normal', 'spike', 'offline']
+const SCENARIOS: Scenario[] = ['normal', 'spike', 'offline', 'residue']
 
 // Satu alat yang disimulasikan beserta skenarionya.
 interface Target {

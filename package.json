@@ -13,6 +13,7 @@
     "db:studio": "prisma studio",
     "db:generate": "prisma generate",
     "db:seed": "tsx scripts/seed.ts",
+    "db:seed:demo": "tsx scripts/seed-recommendations.ts",
     "simulate": "tsx scripts/simulate.ts",
     "db:retention": "tsx scripts/retention.ts",
     "user:add": "tsx scripts/user-add.ts",
